@@ -1,0 +1,361 @@
+/* ─── Editor Container ─────────────────────────── */
+
+.epidoc-editor-container {
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+/* ─── Toolbar ──────────────────────────────────── */
+
+.editor-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-bg-alt);
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.toolbar-groups {
+  display: flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.toolbar-group {
+  display: flex;
+  gap: 2px;
+  padding-right: var(--space-2);
+  border-right: 1px solid var(--color-border-light);
+}
+
+.toolbar-group:last-child {
+  border-right: none;
+}
+
+.toolbar-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 30px;
+  padding: 0 var(--space-2);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: var(--font-medium);
+  color: var(--color-text);
+  cursor: pointer;
+  transition: background 0.1s, border-color 0.1s;
+  white-space: nowrap;
+}
+
+.toolbar-btn:hover {
+  background: var(--color-primary-50);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.toolbar-status {
+  font-size: 11px;
+  font-weight: var(--font-medium);
+}
+
+.toolbar-save-btn,
+.toolbar-export-btn {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: 12px;
+  font-weight: var(--font-medium);
+  cursor: pointer;
+  border: none;
+}
+
+.toolbar-save-btn {
+  background: var(--color-primary);
+  color: white;
+}
+
+.toolbar-save-btn:hover {
+  opacity: 0.9;
+}
+
+.toolbar-export-btn {
+  background: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-text);
+}
+
+.toolbar-export-btn:hover {
+  background: var(--color-bg-alt);
+}
+
+/* ─── Split Layout ─────────────────────────────── */
+
+.editor-split {
+  display: flex;
+  flex: 1;
+  min-height: 350px;
+  max-height: 70vh;
+  overflow: hidden;
+}
+
+.editor-split-panel {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.editor-split-visual {
+  border-right: none;
+}
+
+.editor-split-divider {
+  width: 4px;
+  background: var(--color-border);
+  cursor: col-resize;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+
+.editor-split-divider:hover {
+  background: var(--color-primary);
+}
+
+.editor-panel-label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+  background: var(--color-bg-alt);
+  border-bottom: 1px solid var(--color-border);
+  user-select: none;
+}
+
+.xml-error-badge {
+  margin-left: auto;
+  font-size: 9px;
+  font-weight: var(--font-bold);
+  color: var(--color-error);
+  background: #fef2f2;
+  padding: 1px 6px;
+  border-radius: var(--radius-full);
+  text-transform: uppercase;
+}
+
+/* ─── Editor Content (contenteditable) ─────────── */
+
+.epidoc-editor-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-6);
+  padding-left: 3.5em;
+  font-family: 'Noto Sans Armenian', 'Noto Serif Armenian', Georgia, serif;
+  font-size: 1.15rem;
+  line-height: 2.2;
+  color: var(--color-text);
+  outline: none;
+}
+
+.epidoc-editor-content:focus {
+  box-shadow: inset 0 0 0 2px var(--color-primary-50);
+}
+
+/* ─── EpiDoc Visual Rendering (data-epidoc CSS) ── */
+
+/* Line break marker */
+span[data-epidoc="lb"] {
+  display: inline-block;
+  width: 0;
+  margin-left: -2.5em;
+  color: #94a3b8;
+  font-size: 0.75em;
+  font-family: var(--font-mono, monospace);
+  user-select: none;
+}
+
+span[data-epidoc="lb"]::before {
+  content: attr(data-n);
+  position: absolute;
+  right: 0.5em;
+  color: #94a3b8;
+}
+
+/* Ligature: arc above joined letters */
+span[data-epidoc="hi ligature"] {
+  position: relative;
+  letter-spacing: -0.03em;
+}
+
+span[data-epidoc="hi ligature"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.22em;
+  height: 0.55em;
+  background: radial-gradient(60% 0.6em at 50% 100%, rgba(31,41,55,.9) 1px, transparent 2px) no-repeat 50% 0/100% 100%;
+  pointer-events: none;
+}
+
+/* Honorific overline (titulus) */
+span[data-epidoc="hi titulus"] {
+  text-decoration: overline;
+  text-decoration-color: #b05020;
+  text-decoration-thickness: 2px;
+}
+
+/* Abbreviation (dotted underline) */
+span[data-epidoc="abbr"] {
+  border-bottom: 2px dotted #94a3b8;
+  cursor: help;
+}
+
+/* Named entities */
+span[data-epidoc="persName"] {
+  background: rgba(59, 130, 246, 0.12);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+span[data-epidoc="placeName"] {
+  background: rgba(16, 185, 129, 0.14);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+span[data-epidoc="roleName"] {
+  background: rgba(234, 179, 8, 0.12);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+span[data-epidoc="date"] {
+  background: rgba(249, 115, 22, 0.08);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+/* Numeral */
+span[data-epidoc="num"] {
+  background: rgba(99, 102, 241, 0.1);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+/* Glyph / symbol types */
+span[data-epidoc^="g "] {
+  background: rgba(236, 72, 153, 0.1);
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+/* Word boundary */
+span[data-epidoc="w"] {
+  border: 1px dashed transparent;
+  border-radius: 3px;
+  transition: border-color 0.15s;
+}
+
+span[data-epidoc="w"]:hover {
+  border-color: var(--color-border-dark);
+}
+
+/* Unclear text */
+span[data-epidoc="unclear"] {
+  text-decoration: underline wavy #eab308;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 3px;
+}
+
+/* Supplied text */
+span[data-epidoc="supplied"] {
+  color: #16a34a;
+  font-style: italic;
+}
+
+span[data-epidoc="supplied"]::before { content: "["; color: #16a34a; font-style: normal; }
+span[data-epidoc="supplied"]::after { content: "]"; color: #16a34a; font-style: normal; }
+
+/* Gap (lacuna) */
+span[data-epidoc="gap"] {
+  display: inline-block;
+  min-width: 2em;
+  height: 1.2em;
+  background: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 3px,
+    rgba(239, 68, 68, 0.15) 3px,
+    rgba(239, 68, 68, 0.15) 6px
+  );
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+/* Space (vacant) */
+span[data-epidoc="space"] {
+  display: inline-block;
+  min-width: 2em;
+  height: 1.2em;
+  border: 1px dashed #94a3b8;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+
+/* Column break */
+span[data-epidoc="cb"] {
+  display: inline-block;
+  width: 0;
+  border-left: 2px double #6b7280;
+  height: 1.4em;
+  vertical-align: middle;
+  margin: 0 4px;
+}
+
+/* ─── XML Source Panel ─────────────────────────── */
+
+.epidoc-xml-source {
+  flex: 1;
+  width: 100%;
+  border: none;
+  padding: var(--space-3);
+  font-family: var(--font-mono, 'JetBrains Mono', 'Fira Code', monospace);
+  font-size: 12px;
+  line-height: 1.7;
+  background: #1e293b;
+  color: #e2e8f0;
+  resize: none;
+  box-sizing: border-box;
+  outline: none;
+  tab-size: 2;
+  overflow-y: auto;
+}
+
+.epidoc-xml-source:focus {
+  box-shadow: inset 0 0 0 2px rgba(99, 102, 241, 0.3);
+}

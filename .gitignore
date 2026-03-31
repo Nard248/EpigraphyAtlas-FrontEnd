@@ -22,12 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-/Docs
-/playwright-report
 
-./Docs
-./playwright-report
-/Docs/
-/playwright-report/
-*/playwright-report/*
-
+# Project-specific
+Docs/
+playwright-report/

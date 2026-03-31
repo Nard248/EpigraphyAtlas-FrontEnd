@@ -1,0 +1,72 @@
+.admin-sidebar {
+  width: 240px;
+  flex-shrink: 0;
+  background: var(--color-bg-card);
+  border-right: 1px solid var(--color-border);
+  overflow-y: auto;
+  padding: var(--space-3) 0;
+}
+
+.sidebar-dashboard-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  margin: 0 var(--space-2) var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  border-radius: var(--radius-md);
+  transition: background 0.1s;
+}
+
+.sidebar-dashboard-link:hover {
+  background: var(--color-bg-alt);
+}
+
+.sidebar-dashboard-link.active {
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+}
+
+.sidebar-group {
+  margin-top: var(--space-2);
+}
+
+.sidebar-group-label {
+  padding: var(--space-2) var(--space-4);
+  font-size: 10px;
+  font-weight: var(--font-bold);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-text-muted);
+}
+
+.sidebar-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px var(--space-4) 6px var(--space-6);
+  color: var(--color-text-light);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  transition: background 0.1s, color 0.1s;
+}
+
+.sidebar-item:hover {
+  background: var(--color-bg-alt);
+  color: var(--color-text);
+}
+
+.sidebar-item.active {
+  background: var(--color-primary-50);
+  color: var(--color-primary);
+  font-weight: var(--font-medium);
+}
+
+.sidebar-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

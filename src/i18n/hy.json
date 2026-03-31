@@ -1,0 +1,100 @@
+{
+  "app": {
+    "title": "Արdelays աdelays delays delays աteq delaysграফия Атलас",
+    "subtitle": "[HY] Digital Corpus of Armenian Stone Inscriptions"
+  },
+  "nav": {
+    "about": "[HY] About",
+    "help": "[HY] Help"
+  },
+  "filters": {
+    "title": "[HY] Filters",
+    "objectType": "[HY] Object Type",
+    "inscriptionType": "[HY] Inscription Type",
+    "site": "[HY] Site / Monastery",
+    "period": "[HY] Time Period",
+    "search": "[HY] Search",
+    "searchPlaceholder": "[HY] Search inscriptions...",
+    "allTypes": "[HY] All Types",
+    "allSites": "[HY] All Sites",
+    "allPeriods": "[HY] All Periods",
+    "reset": "[HY] Reset Filters",
+    "results": "[HY] Results"
+  },
+  "list": {
+    "noResults": "[HY] No inscriptions found matching your filters."
+  },
+  "objectTypes": {
+    "khachkar": "Խdelays delays",
+    "tombstone": "Տdelays delays delays delays",
+    "lintel": "Բdelays delays",
+    "wall": "Пdelay",
+    "column": "Сdelay",
+    "slab": "Сdelay delays delays",
+    "buildingStone": "[HY] Building Stone",
+    "plaster": "Ծdelay",
+    "cornice": "[HY] Cornice",
+    "capital": "[HY] Capital"
+  },
+  "inscriptionTypes": {
+    "donation": "Нdelay delays delays delays",
+    "construction": "[HY] Construction / Building",
+    "commemoration": "[HY] Commemoration",
+    "epitaph": "Тdelay delays delays delays",
+    "canonicalLegal": "[HY] Canonical-Legal",
+    "religiousEthical": "[HY] Religious-Ethical"
+  },
+  "materials": {
+    "tuff": "Тdelay",
+    "basalt": "Бdelay delays delays",
+    "limestone": "[HY] Limestone",
+    "marble": "Мdelay delays",
+    "sandstone": "[HY] Sandstone",
+    "granite": "[HY] Granite",
+    "paint": "Нdelay delays / delays delays delays"
+  },
+  "techniques": {
+    "carved": "Фdelay delays delays",
+    "painted": "Нdelay delays delays delays"
+  },
+  "conditions": {
+    "good": "Ldelay",
+    "fair": "Бdelay delays delays",
+    "poor": "[HY] Poor"
+  },
+  "panel": {
+    "close": "Фdelay delays",
+    "title": "[HY] Inscription Details",
+    "date": "[HY] Date",
+    "location": "[HY] Location",
+    "type": "[HY] Type",
+    "objectType": "[HY] Object Type",
+    "material": "[HY] Material",
+    "technique": "[HY] Technique",
+    "condition": "[HY] Condition",
+    "script": "[HY] Script",
+    "translation": "[HY] Translation",
+    "originalText": "[HY] Original Text",
+    "commentary": "[HY] Commentary",
+    "bibliography": "[HY] Bibliography",
+    "images": "[HY] Images",
+    "noImages": "[HY] No images available"
+  },
+  "map": {
+    "loading": "[HY] Loading map...",
+    "zoomIn": "[HY] Zoom in",
+    "zoomOut": "[HY] Zoom out",
+    "resetView": "[HY] Reset view"
+  },
+  "common": {
+    "loading": "[HY] Loading...",
+    "error": "[HY] An error occurred",
+    "noResults": "[HY] No results found",
+    "century": "[HY] century"
+  },
+  "about": {
+    "title": "[HY] About the Project",
+    "description": "[HY] The Artsakh Epigraphy Atlas is a digital corpus documenting Armenian stone inscriptions from the Artsakh (Nagorno-Karabakh) region.",
+    "license": "[HY] This work is licensed under CC BY-NC 4.0"
+  }
+}

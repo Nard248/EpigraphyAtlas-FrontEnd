@@ -1,0 +1,336 @@
+/**
+ * API Client for Armenian Epigraphy Atlas
+ * Based on FRONTEND_INTEGRATION_GUIDE.md
+ */
+
+import type {
+  PaginatedResponse,
+  ApiInscriptionListItem,
+  ApiInscriptionDetail,
+  ApiInscriptionFilters,
+  ApiInscriptionImage,
+  ApiInscriptionDocument,
+  ApiInscriptionBibliographyCitation,
+  ApiCountry,
+  ApiRegion,
+  ApiPlaceType,
+  ApiPlace,
+  ApiPlaceListItem,
+  ApiMonument,
+  ApiMonumentListItem,
+  ApiSubMonument,
+  ApiObjectType,
+  ApiMaterial,
+  ApiScript,
+  ApiTechnique,
+  ApiInscriptionType,
+  ApiCondition,
+  ApiPeriod,
+  ApiBibliography,
+  GeoJSONFeatureCollection,
+  ApiMapMonumentFeatureCollection,
+  ApiPlaceHierarchyCountry,
+  ApiStatistics,
+} from './types';
+
+// Get API base URL from environment
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
+
+export class ApiError extends Error {
+  status: number;
+  statusText: string;
+  fieldErrors: Record<string, string[]>;
+
+  constructor(message: string, status: number, statusText: string, fieldErrors?: Record<string, string[]>) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.statusText = statusText;
+    this.fieldErrors = fieldErrors ?? {};
+  }
+}
+
+class EpigraphyAPI {
+  private baseUrl: string;
+
+  constructor(baseUrl: string = API_BASE_URL) {
+    this.baseUrl = baseUrl;
+  }
+
+  private async fetch<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    const url = `${this.baseUrl}${endpoint}`;
+
+    try {
+      const response = await fetch(url, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+        ...options,
+      });
+
+      if (!response.ok) {
+        let errorMessage = `${response.status} ${response.statusText}`;
+        let fieldErrors: Record<string, string[]> = {};
+        try {
+          const errorData = await response.json();
+          if (errorData.detail) {
+            errorMessage = errorData.detail;
+          } else if (response.status === 400 && typeof errorData === 'object') {
+            fieldErrors = errorData;
+            errorMessage = 'Validation error';
+          }
+        } catch {
+          // Ignore JSON parse errors
+        }
+        throw new ApiError(errorMessage, response.status, response.statusText, fieldErrors);
+      }
+
+      return response.json();
+    } catch (error) {
+      if (error instanceof ApiError) {
+        throw error;
+      }
+      if (error instanceof TypeError) {
+        throw new ApiError('Network error: Unable to connect to API', 0, 'Network Error');
+      }
+      throw error;
+    }
+  }
+
+  private buildQueryString(params: Record<string, unknown>): string {
+    const filtered = Object.entries(params)
+      .filter(([, value]) => value !== undefined && value !== null && value !== '')
+      .map(([key, value]) => [key, String(value)]);
+
+    if (filtered.length === 0) return '';
+    return '?' + new URLSearchParams(filtered).toString();
+  }
+
+  // ==================== Generic CRUD (for Admin panel) ====================
+
+  /** Public request method for arbitrary endpoints */
+  async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
+    return this.fetch<T>(endpoint, options);
+  }
+
+  /** POST JSON to create a new entity */
+  async create<T>(endpoint: string, data: Record<string, unknown>): Promise<T> {
+    return this.fetch<T>(endpoint, {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  /** PATCH JSON to partially update an entity */
+  async update<T>(endpoint: string, id: number, data: Record<string, unknown>): Promise<T> {
+    return this.fetch<T>(`${endpoint}${id}/`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  }
+
+  /** DELETE an entity (returns 204 No Content) */
+  async remove(endpoint: string, id: number): Promise<void> {
+    const url = `${this.baseUrl}${endpoint}${id}/`;
+    const response = await fetch(url, { method: 'DELETE' });
+    if (!response.ok) {
+      throw new ApiError(`Delete failed`, response.status, response.statusText);
+    }
+  }
+
+  /** POST multipart/form-data for file uploads */
+  async uploadFile<T>(endpoint: string, formData: FormData): Promise<T> {
+    const url = `${this.baseUrl}${endpoint}`;
+    const response = await fetch(url, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!response.ok) {
+      let fieldErrors: Record<string, string[]> = {};
+      try {
+        const errorData = await response.json();
+        if (response.status === 400) fieldErrors = errorData;
+      } catch { /* ignore */ }
+      throw new ApiError('Upload failed', response.status, response.statusText, fieldErrors);
+    }
+    return response.json();
+  }
+
+  // ==================== Inscriptions ====================
+
+  async getInscriptions(
+    filters: ApiInscriptionFilters = {}
+  ): Promise<PaginatedResponse<ApiInscriptionListItem>> {
+    const queryString = this.buildQueryString(filters as Record<string, unknown>);
+    return this.fetch(`/inscriptions/${queryString}`);
+  }
+
+  async getInscription(id: number | string): Promise<ApiInscriptionDetail> {
+    return this.fetch(`/inscriptions/${id}/`);
+  }
+
+  async getInscriptionImages(id: number | string): Promise<ApiInscriptionImage[]> {
+    return this.fetch(`/inscriptions/${id}/images/`);
+  }
+
+  async getInscriptionDocuments(id: number | string): Promise<ApiInscriptionDocument[]> {
+    return this.fetch(`/inscriptions/${id}/documents/`);
+  }
+
+  async getInscriptionRendered(id: number | string): Promise<{ html: string; xml_id: string; has_xml: boolean }> {
+    return this.fetch(`/inscriptions/${id}/rendered/`);
+  }
+
+  getInscriptionTeiUrl(id: number | string): string {
+    return `${this.baseUrl}/inscriptions/${id}/tei/`;
+  }
+
+  // ==================== Map Data ====================
+
+  async getMapData(): Promise<GeoJSONFeatureCollection> {
+    return this.fetch('/map-data/');
+  }
+
+  async getMapMonuments(): Promise<ApiMapMonumentFeatureCollection> {
+    return this.fetch('/map-monuments/');
+  }
+
+  // ==================== Statistics ====================
+
+  async getStats(): Promise<ApiStatistics> {
+    return this.fetch('/stats/');
+  }
+
+  // ==================== Geographic Hierarchy ====================
+
+  async getCountries(): Promise<PaginatedResponse<ApiCountry>> {
+    return this.fetch('/countries/');
+  }
+
+  async getCountry(id: number | string): Promise<ApiCountry> {
+    return this.fetch(`/countries/${id}/`);
+  }
+
+  async getRegions(params?: { country?: number }): Promise<PaginatedResponse<ApiRegion>> {
+    const queryString = params ? this.buildQueryString(params as Record<string, unknown>) : '';
+    return this.fetch(`/regions/${queryString}`);
+  }
+
+  async getRegion(id: number | string): Promise<ApiRegion> {
+    return this.fetch(`/regions/${id}/`);
+  }
+
+  async getPlaceTypes(): Promise<PaginatedResponse<ApiPlaceType>> {
+    return this.fetch('/place-types/');
+  }
+
+  async getPlaces(): Promise<PaginatedResponse<ApiPlaceListItem>> {
+    return this.fetch('/places/');
+  }
+
+  async getPlace(id: number | string): Promise<ApiPlace> {
+    return this.fetch(`/places/${id}/`);
+  }
+
+  async getPlacesHierarchy(): Promise<ApiPlaceHierarchyCountry[]> {
+    return this.fetch('/places/hierarchy/');
+  }
+
+  async getMonuments(params?: {
+    place?: number;
+    place__region?: number;
+    search?: string;
+  }): Promise<PaginatedResponse<ApiMonumentListItem>> {
+    const queryString = params ? this.buildQueryString(params as Record<string, unknown>) : '';
+    return this.fetch(`/monuments/${queryString}`);
+  }
+
+  async getMonument(id: number | string): Promise<ApiMonument> {
+    return this.fetch(`/monuments/${id}/`);
+  }
+
+  async getMonumentInscriptions(id: number | string): Promise<PaginatedResponse<ApiInscriptionListItem>> {
+    return this.fetch(`/monuments/${id}/inscriptions/`);
+  }
+
+  async getMonumentSubMonuments(id: number | string): Promise<PaginatedResponse<ApiSubMonument>> {
+    return this.fetch(`/monuments/${id}/submonuments/`);
+  }
+
+  async getSubMonuments(params?: { monument?: number }): Promise<PaginatedResponse<ApiSubMonument>> {
+    const queryString = params ? this.buildQueryString(params as Record<string, unknown>) : '';
+    return this.fetch(`/submonuments/${queryString}`);
+  }
+
+  // ==================== Authority Data ====================
+
+  async getObjectTypes(): Promise<PaginatedResponse<ApiObjectType>> {
+    return this.fetch('/object-types/');
+  }
+
+  async getObjectType(id: number | string): Promise<ApiObjectType> {
+    return this.fetch(`/object-types/${id}/`);
+  }
+
+  async getMaterials(): Promise<PaginatedResponse<ApiMaterial>> {
+    return this.fetch('/materials/');
+  }
+
+  async getMaterial(id: number | string): Promise<ApiMaterial> {
+    return this.fetch(`/materials/${id}/`);
+  }
+
+  async getScripts(): Promise<PaginatedResponse<ApiScript>> {
+    return this.fetch('/scripts/');
+  }
+
+  async getScript(id: number | string): Promise<ApiScript> {
+    return this.fetch(`/scripts/${id}/`);
+  }
+
+  async getTechniques(): Promise<PaginatedResponse<ApiTechnique>> {
+    return this.fetch('/techniques/');
+  }
+
+  async getTechnique(id: number | string): Promise<ApiTechnique> {
+    return this.fetch(`/techniques/${id}/`);
+  }
+
+  async getInscriptionTypes(): Promise<PaginatedResponse<ApiInscriptionType>> {
+    return this.fetch('/inscription-types/');
+  }
+
+  async getInscriptionType(id: number | string): Promise<ApiInscriptionType> {
+    return this.fetch(`/inscription-types/${id}/`);
+  }
+
+  async getConditions(): Promise<PaginatedResponse<ApiCondition>> {
+    return this.fetch('/conditions/');
+  }
+
+  async getPeriods(): Promise<PaginatedResponse<ApiPeriod>> {
+    return this.fetch('/periods/');
+  }
+
+  async getBibliography(): Promise<PaginatedResponse<ApiBibliography>> {
+    return this.fetch('/bibliography/');
+  }
+
+  async getBibliographyItem(id: number | string): Promise<ApiBibliography> {
+    return this.fetch(`/bibliography/${id}/`);
+  }
+
+  async getInscriptionBibliography(params?: {
+    inscription?: number;
+  }): Promise<PaginatedResponse<ApiInscriptionBibliographyCitation>> {
+    const queryString = params ? this.buildQueryString(params as Record<string, unknown>) : '';
+    return this.fetch(`/inscription-bibliography/${queryString}`);
+  }
+}
+
+// Export singleton instance
+export const api = new EpigraphyAPI();
+
+// Export class for custom instances
+export { EpigraphyAPI };

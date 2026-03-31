@@ -1,0 +1,201 @@
+{
+  "app": {
+    "title": "Artsakh Epigraphy Atlas",
+    "subtitle": "Digital Corpus of Armenian Stone Inscriptions"
+  },
+  "nav": {
+    "home": "Home",
+    "inscriptions": "Inscriptions",
+    "map": "Map",
+    "indices": "Indices",
+    "places": "Places",
+    "objectTypes": "Object Types",
+    "chronology": "Chronology",
+    "about": "About",
+    "aboutProject": "About the Project",
+    "team": "Team",
+    "methodology": "Methodology",
+    "help": "Help"
+  },
+  "home": {
+    "hero": {
+      "title": "Artsakh Epigraphy Atlas",
+      "subtitle": "Preserving the inscriptions of Armenian cultural heritage in Artsakh through digital documentation and scholarly research.",
+      "browseBtn": "Browse Inscriptions",
+      "mapBtn": "Explore Map"
+    },
+    "stats": {
+      "inscriptions": "Inscriptions",
+      "places": "Historic Sites",
+      "yearRange": "Year Range"
+    },
+    "featured": {
+      "title": "Featured Inscriptions",
+      "subtitle": "Explore some of the remarkable inscriptions from monasteries and churches across Artsakh.",
+      "viewAll": "View All Inscriptions"
+    },
+    "about": {
+      "title": "About This Project",
+      "description": "The Artsakh Epigraphy Atlas is a comprehensive digital resource documenting Armenian inscriptions from the historic region of Artsakh. Our project combines traditional epigraphic scholarship with modern digital humanities methods to preserve and share this invaluable cultural heritage.",
+      "learnMore": "Learn More",
+      "highlights": "Project Highlights"
+    }
+  },
+  "inscriptions": {
+    "title": "Inscriptions",
+    "browse": "Browse",
+    "showing": "Showing",
+    "of": "of",
+    "cardView": "Card View",
+    "tableView": "Table View",
+    "noResults": "No inscriptions found",
+    "columns": {
+      "id": "ID",
+      "title": "Title",
+      "date": "Date",
+      "place": "Place",
+      "type": "Type"
+    }
+  },
+  "filters": {
+    "title": "Filters",
+    "objectType": "Object Type",
+    "inscriptionType": "Inscription Type",
+    "site": "Site / Monastery",
+    "period": "Time Period",
+    "dateRange": "Date Range",
+    "from": "From",
+    "to": "To",
+    "search": "Search",
+    "searchPlaceholder": "Search inscriptions...",
+    "allTypes": "All Types",
+    "allSites": "All Sites",
+    "allPeriods": "All Periods",
+    "reset": "Reset Filters",
+    "results": "Results"
+  },
+  "detail": {
+    "title": "Details",
+    "date": "Date",
+    "objectType": "Object Type",
+    "inscriptionType": "Inscription Type",
+    "material": "Material",
+    "script": "Script",
+    "location": "Location",
+    "condition": "Condition",
+    "viewOnMap": "View on Map",
+    "translation": "Translation",
+    "inscriptionText": "Inscription Text",
+    "commentary": "Commentary",
+    "back": "Back",
+    "backToList": "Back to Inscriptions",
+    "notFound": "Inscription Not Found",
+    "notFoundDescription": "The requested inscription could not be found."
+  },
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "list": {
+    "noResults": "No inscriptions found matching your filters."
+  },
+  "objectTypes": {
+    "khachkar": "Khachkar (Cross-stone)",
+    "tombstone": "Tombstone",
+    "lintel": "Lintel",
+    "wall": "Wall",
+    "column": "Column",
+    "slab": "Slab",
+    "buildingStone": "Building Stone",
+    "plaster": "Plaster",
+    "cornice": "Cornice",
+    "capital": "Capital"
+  },
+  "inscriptionTypes": {
+    "donation": "Donation / Dedication",
+    "construction": "Construction / Building",
+    "commemoration": "Commemoration",
+    "epitaph": "Epitaph",
+    "canonicalLegal": "Canonical-Legal",
+    "religiousEthical": "Religious-Ethical"
+  },
+  "materials": {
+    "tuff": "Tuff",
+    "basalt": "Basalt",
+    "limestone": "Limestone",
+    "marble": "Marble",
+    "sandstone": "Sandstone",
+    "granite": "Granite",
+    "paint": "Paint / Pigment"
+  },
+  "techniques": {
+    "carved": "Carved",
+    "painted": "Painted (Dipinti)"
+  },
+  "conditions": {
+    "good": "Good",
+    "fair": "Fair",
+    "poor": "Poor"
+  },
+  "panel": {
+    "close": "Close",
+    "title": "Inscription Details",
+    "date": "Date",
+    "location": "Location",
+    "type": "Type",
+    "objectType": "Object Type",
+    "material": "Material",
+    "technique": "Technique",
+    "condition": "Condition",
+    "script": "Script",
+    "translation": "Translation",
+    "originalText": "Original Text",
+    "commentary": "Commentary",
+    "bibliography": "Bibliography",
+    "images": "Images",
+    "noImages": "No images available"
+  },
+  "map": {
+    "loading": "Loading map...",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "resetView": "Reset view"
+  },
+  "footer": {
+    "description": "A digital collection preserving and documenting Armenian inscriptions from the historic region of Artsakh.",
+    "quickLinks": "Quick Links",
+    "resources": "Resources",
+    "contact": "Contact",
+    "documentation": "Documentation",
+    "apiAccess": "API Access",
+    "downloadData": "Download Data",
+    "researchTeam": "Research Team",
+    "feedback": "Feedback",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfUse": "Terms of Use"
+  },
+  "about": {
+    "title": "About the Project",
+    "subtitle": "Preserving Armenian epigraphic heritage through digital scholarship",
+    "overview": "Project Overview",
+    "methodology": "Methodology",
+    "partners": "Project Partners",
+    "contact": "Contact Us",
+    "licensing": "Licensing",
+    "description": "The Artsakh Epigraphy Atlas is a digital corpus documenting Armenian stone inscriptions from the Artsakh (Nagorno-Karabakh) region. This project is part of the ArmEpiC (Armenian Epigraphic Corpus) initiative.",
+    "license": "This work is licensed under CC BY-NC-SA 4.0"
+  },
+  "common": {
+    "loading": "Loading...",
+    "error": "An error occurred",
+    "noResults": "No results found",
+    "century": "century",
+    "comingSoon": "Coming Soon",
+    "underConstruction": "This page is under construction"
+  },
+  "errors": {
+    "pageNotFound": "Page Not Found",
+    "pageNotFoundDescription": "The page you're looking for doesn't exist or has been moved.",
+    "goHome": "Go to Homepage"
+  }
+}

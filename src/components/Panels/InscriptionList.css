@@ -1,0 +1,139 @@
+.inscription-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.5rem;
+}
+
+.inscription-item {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.inscription-item:hover {
+  border-color: #2563eb;
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.1);
+}
+
+.inscription-item.selected {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.inscription-item-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.inscription-id {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #2563eb;
+  background: #dbeafe;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+}
+
+.inscription-date {
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.inscription-title {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #111827;
+  line-height: 1.4;
+  margin-bottom: 0.5rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.inscription-meta {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.inscription-type,
+.inscription-location {
+  font-size: 0.7rem;
+  color: #6b7280;
+  background: #f3f4f6;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+}
+
+.inscription-monument {
+  font-size: 0.7rem;
+  color: #b45309;
+  background: #fef3c7;
+  padding: 0.125rem 0.5rem;
+  border-radius: 4px;
+}
+
+.inscription-no-location {
+  display: inline-flex;
+  align-items: center;
+  color: #9ca3af;
+  opacity: 0.7;
+}
+
+.no-results {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.list-loading,
+.list-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  text-align: center;
+  gap: 0.75rem;
+  color: #6b7280;
+}
+
+.list-error {
+  color: #dc2626;
+}
+
+.list-error svg {
+  color: #dc2626;
+}
+
+.error-detail {
+  font-size: 0.75rem;
+  color: #9ca3af;
+  max-width: 200px;
+}
+
+.loading-spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid #e5e7eb;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

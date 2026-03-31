@@ -1,0 +1,15 @@
+.precision-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.precision-indicator.compact {
+  gap: 0;
+}
+
+.precision-label {
+  white-space: nowrap;
+}
