@@ -24,3 +24,10 @@ dist-ssr
 *.sw?
 /Docs
 /playwright-report
+
+./Docs
+./playwright-report
+/Docs/
+/playwright-report/
+*/playwright-report/*
+
