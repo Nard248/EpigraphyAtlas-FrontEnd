@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useLocalizedText } from '../context/LanguageContext';
 import { Container } from '../components/Layout';
-import { useStatsQuery, useMapDataQuery, useInscriptionsQuery } from '../hooks/queries';
+import { useStatsQuery, useMapMonumentsQuery, useInscriptionsQuery } from '../hooks/queries';
 import { MapView } from '../components/Map';
 
 export function HomePage() {
@@ -10,7 +10,7 @@ export function HomePage() {
   const { data: stats } = useStatsQuery();
   const { data: inscriptionsData } = useInscriptionsQuery({ page_size: 4 });
   const inscriptions = inscriptionsData?.results ?? [];
-  const { data: mapData, isLoading: mapLoading, error: mapError } = useMapDataQuery();
+  const { data: monumentsData, isLoading: mapLoading, error: mapError } = useMapMonumentsQuery();
 
   return (
     <div className="home-page">
@@ -217,9 +217,8 @@ export function HomePage() {
             border: '1px solid var(--color-border)',
           }}>
             <MapView
-              mapData={mapData ?? null}
-              selectedId={null}
-              onFeatureClick={(id) => navigate(`/inscriptions/${id}`)}
+              monumentData={monumentsData ?? null}
+              onMonumentClick={() => navigate('/map')}
               loading={mapLoading}
               error={mapError?.message ?? null}
               zoom={8}

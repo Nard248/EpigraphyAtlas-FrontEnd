@@ -26,13 +26,37 @@ export function wrapSelection(tag: string, attrs: Record<string, string> = {}) {
   if (tag === 'g' && attrs.type) data = `g ${attrs.type}`;
   span.setAttribute('data-epidoc', data);
 
-  // Store extra attributes as dataset
-  if (attrs.value) span.dataset.value = attrs.value;
-  if (attrs.system) span.dataset.system = attrs.system;
-  if (attrs.subtype) span.dataset.subtype = attrs.subtype;
-  if (attrs.ref) span.dataset.ref = attrs.ref;
-  if (attrs.cert) span.dataset.cert = attrs.cert;
-  if (attrs.typeAttr) span.dataset.typeAttr = attrs.typeAttr;
+  // Store all attributes both as individual dataset props (for CSS)
+  // and as a JSON blob (for round-trip preservation)
+  const attrBlob: Record<string, string> = {};
+  for (const [k, v] of Object.entries(attrs)) {
+    if (!v) continue;
+    // Map known attrs to dataset for CSS rendering
+    if (k === 'value') span.dataset.value = v;
+    else if (k === 'system') span.dataset.system = v;
+    else if (k === 'subtype') span.dataset.subtype = v;
+    else if (k === 'ref') span.dataset.ref = v;
+    else if (k === 'cert') span.dataset.cert = v;
+    else if (k === 'type') span.dataset.type = v;
+    else if (k === 'place') span.dataset.place = v;
+    else if (k === 'corresp') span.dataset.corresp = v;
+    else if (k === 'ana') span.dataset.ana = v;
+    else if (k === 'quantity') span.dataset.quantity = v;
+    else if (k === 'xml:id') span.dataset.xmlid = v;
+
+    // Build the XML attr name for the blob
+    // 'rend' is already in data-epidoc, 'type' for <g> is also in data-epidoc
+    if (k !== 'rend') {
+      attrBlob[k] = v;
+    }
+  }
+  // Also store rend/type in the blob for round-trip
+  if (attrs.rend) attrBlob['rend'] = attrs.rend;
+  if (tag === 'g' && attrs.type) attrBlob['type'] = attrs.type;
+
+  if (Object.keys(attrBlob).length > 0) {
+    span.dataset.attrs = JSON.stringify(attrBlob);
+  }
 
   span.appendChild(range.extractContents());
   range.insertNode(span);
@@ -42,6 +66,91 @@ export function wrapSelection(tag: string, attrs: Record<string, string> = {}) {
   range.collapse(true);
   sel.removeAllRanges();
   sel.addRange(range);
+}
+
+/**
+ * Scan the editor for existing xml:ids matching a prefix (e.g. "lig" or "j")
+ * and return the next available integer suffix.
+ */
+export function nextXmlIdNumber(root: HTMLElement, prefix: string): number {
+  let max = 0;
+  const re = new RegExp(`^${prefix}(\\d+)$`);
+  root.querySelectorAll<HTMLElement>('[data-xmlid]').forEach((el) => {
+    const id = el.dataset.xmlid || '';
+    const m = id.match(re);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (n > max) max = n;
+    }
+  });
+  return max + 1;
+}
+
+/**
+ * Wrap the current selection as a ligature fragment with the given xml:id.
+ * Returns the inserted span, or null if nothing was selected.
+ */
+export function wrapLigatureFragment(xmlId: string): HTMLElement | null {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return null;
+  const range = sel.getRangeAt(0);
+  if (range.collapsed) return null;
+
+  const span = document.createElement('span');
+  span.setAttribute('data-epidoc', 'hi ligature');
+  span.dataset.xmlid = xmlId;
+  span.dataset.attrs = JSON.stringify({ rend: 'ligature', 'xml:id': xmlId });
+  span.appendChild(range.extractContents());
+  range.insertNode(span);
+
+  range.setStartAfter(span);
+  range.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(range);
+  return span;
+}
+
+/**
+ * Append a hidden <join> span at the end of the editor root, linking two ligature ids.
+ */
+export function insertJoinNode(
+  root: HTMLElement,
+  joinId: string,
+  targets: string[],
+  result = 'ligature'
+) {
+  const targetAttr = targets.map((t) => (t.startsWith('#') ? t : `#${t}`)).join(' ');
+  const span = document.createElement('span');
+  span.setAttribute('data-epidoc', 'join');
+  span.style.display = 'none';
+  span.dataset.attrs = JSON.stringify({
+    'xml:id': joinId,
+    result,
+    target: targetAttr,
+  });
+  root.appendChild(span);
+}
+
+/**
+ * Insert a pre-built XML fragment (e.g. the full nested `<date>` template)
+ * at the current selection. Replaces selected text if any.
+ */
+export function insertXMLFragment(fragment: DocumentFragment) {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0) return;
+  const range = sel.getRangeAt(0);
+  if (!range.collapsed) range.deleteContents();
+
+  // Capture last child BEFORE inserting — after insertNode, the fragment is empty
+  const lastChild = fragment.lastChild;
+  range.insertNode(fragment);
+
+  if (lastChild) {
+    range.setStartAfter(lastChild);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
 }
 
 /**
@@ -79,7 +188,7 @@ export function insertEmpty(kind: string, attrs: Record<string, string> = {}) {
  * Create an abbreviation with hidden expansion.
  * Wraps selected text as abbreviation, prompts for expansion text.
  */
-export function wrapAbbreviation(expansionText: string) {
+export function wrapAbbreviation(expansionText: string, ana?: string) {
   const sel = window.getSelection();
   if (!sel || sel.rangeCount === 0) return;
   const range = sel.getRangeAt(0);
@@ -87,6 +196,7 @@ export function wrapAbbreviation(expansionText: string) {
 
   const span = document.createElement('span');
   span.setAttribute('data-epidoc', 'abbr');
+  if (ana) span.dataset.ana = ana;
 
   span.appendChild(range.extractContents());
 

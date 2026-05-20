@@ -4,7 +4,6 @@ import { FilterPanel, InscriptionList, InscriptionPanel, MonumentCarousel } from
 import {
   useInscriptionsQuery,
   useInscriptionQuery,
-  useMapDataQuery,
   useMapMonumentsQuery,
   useAuthorityDataQuery,
   usePlaceHierarchyQuery,
@@ -45,8 +44,11 @@ export function MapPage() {
     error: inscriptionError,
   } = useInscriptionQuery(selectedInscriptionId);
 
-  const { data: mapData, isLoading: mapLoading, error: mapError } = useMapDataQuery();
-  const { data: monumentsData } = useMapMonumentsQuery();
+  const {
+    data: monumentsData,
+    isLoading: mapLoading,
+    error: mapError,
+  } = useMapMonumentsQuery();
   const { data: authorityData, loading: authorityLoading } = useAuthorityDataQuery();
   const { data: hierarchy, isLoading: hierarchyLoading } = usePlaceHierarchyQuery();
 
@@ -68,11 +70,6 @@ export function MapPage() {
 
   // Handlers — selection does NOT change filters (bidirectional principle)
   const handleSelectFromList = useCallback((id: number) => {
-    setSelectedInscriptionId(id);
-    setSelectedMonumentId(null);
-  }, []);
-
-  const handleSelectFromMap = useCallback((id: number) => {
     setSelectedInscriptionId(id);
     setSelectedMonumentId(null);
   }, []);
@@ -138,11 +135,9 @@ export function MapPage() {
         minWidth: 0,
       }}>
         <MapView
-          mapData={mapData ?? null}
           monumentData={monumentsData ?? null}
-          selectedId={selectedInscriptionId}
+          selectedInscription={selectedInscription ?? null}
           selectedMonumentId={selectedMonumentId}
-          onFeatureClick={handleSelectFromMap}
           onMonumentClick={handleMonumentClick}
           loading={mapLoading}
           error={mapError?.message ?? null}

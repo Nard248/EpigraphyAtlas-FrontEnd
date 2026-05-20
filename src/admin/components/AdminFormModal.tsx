@@ -28,6 +28,7 @@ export function AdminFormModal({
 
   // Initialize form data
   useEffect(() => {
+    if (!config) return;
     if (mode === 'edit' && initialData) {
       setFormData({ ...initialData });
     } else {
@@ -39,15 +40,17 @@ export function AdminFormModal({
       }
       setFormData(defaults);
     }
-  }, [mode, initialData, config.fields]);
+  }, [mode, initialData, config]);
 
   const handleChange = (key: string, value: unknown) => {
     setFormData((prev) => {
       const next = { ...prev, [key]: value };
       // Clear dependent fields when a parent FK changes
-      for (const field of config.fields) {
-        if (field.fkDependsOn === key) {
-          next[field.key] = null;
+      if (config) {
+        for (const field of config.fields) {
+          if (field.fkDependsOn === key) {
+            next[field.key] = null;
+          }
         }
       }
       return next;
@@ -73,16 +76,16 @@ export function AdminFormModal({
     onSubmit(payload);
   };
 
-  if (!isOpen) return null;
+  if (!isOpen || !config) return null;
 
   const formFields = config.fields.filter((f) => f.showInForm !== false && f.type !== 'readonly');
 
   // Group fields by formGroup
   const groups: { label: string | null; fields: AdminFieldConfig[] }[] = [];
-  let currentGroup: string | null = null;
+  let currentGroup: string | null | undefined = undefined; // sentinel: forces first field to create a group
   for (const field of formFields) {
     const group = field.formGroup ?? null;
-    if (group !== currentGroup) {
+    if (group !== currentGroup || groups.length === 0) {
       groups.push({ label: group, fields: [field] });
       currentGroup = group;
     } else {

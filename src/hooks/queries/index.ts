@@ -1,6 +1,6 @@
 export { queryKeys } from './keys';
 export { useInscriptionsQuery, useInscriptionQuery } from './useInscriptionQueries';
-export { useMapDataQuery, useMapMonumentsQuery } from './useMapQueries';
+export { useMapMonumentsQuery } from './useMapQueries';
 export {
   useAuthorityDataQuery,
   useObjectTypesQuery,

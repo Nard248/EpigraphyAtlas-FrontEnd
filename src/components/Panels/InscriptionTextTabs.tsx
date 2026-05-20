@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { LineNumberedText } from './LineNumberedText';
 import './InscriptionTextTabs.css';
 
 type TabId = 'interpretive' | 'diplomatic' | 'translation';
@@ -45,37 +46,32 @@ export function InscriptionTextTabs({
 
       <div className="text-tabs-content">
         {activeTab === 'interpretive' && editionInterpretive && (
-          <div className="text-edition">
-            <pre>{editionInterpretive}</pre>
-          </div>
+          <LineNumberedText text={editionInterpretive} armenian />
         )}
 
         {activeTab === 'diplomatic' && editionDiplomatic && (
-          <div className="text-edition">
-            <pre>{editionDiplomatic}</pre>
-          </div>
+          <LineNumberedText text={editionDiplomatic} armenian />
         )}
 
         {activeTab === 'translation' && (
           <div className="text-translation">
             {language === 'hy' && translationHy ? (
-              <p className="translation-armenian">{translationHy}</p>
+              <LineNumberedText text={translationHy} armenian />
             ) : translationEn ? (
-              <p>{translationEn}</p>
+              <LineNumberedText text={translationEn} />
             ) : (
               <p className="text-muted">Translation not available</p>
             )}
-            {/* Show both if available and not in language-priority mode */}
             {language === 'en' && translationHy && translationEn && (
               <details className="translation-other">
                 <summary>Armenian translation</summary>
-                <p className="translation-armenian">{translationHy}</p>
+                <LineNumberedText text={translationHy} armenian />
               </details>
             )}
             {language === 'hy' && translationEn && translationHy && (
               <details className="translation-other">
                 <summary>English translation</summary>
-                <p>{translationEn}</p>
+                <LineNumberedText text={translationEn} />
               </details>
             )}
           </div>

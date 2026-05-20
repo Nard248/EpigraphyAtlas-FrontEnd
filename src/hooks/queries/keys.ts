@@ -8,7 +8,6 @@ export const queryKeys = {
   },
   mapData: {
     all: ['map-data'] as const,
-    inscriptions: () => ['map-data', 'inscriptions'] as const,
     monuments: () => ['map-data', 'monuments'] as const,
   },
   authority: {

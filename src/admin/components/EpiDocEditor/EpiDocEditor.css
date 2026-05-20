@@ -63,6 +63,24 @@
   color: var(--color-primary);
 }
 
+.toolbar-btn-pending {
+  background: var(--color-warning, #f59e0b);
+  border-color: var(--color-warning, #f59e0b);
+  color: white;
+  animation: toolbar-pulse 1.4s ease-in-out infinite;
+}
+
+.toolbar-btn-pending:hover {
+  background: var(--color-warning, #d97706);
+  border-color: var(--color-warning, #d97706);
+  color: white;
+}
+
+@keyframes toolbar-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
 .toolbar-right {
   display: flex;
   align-items: center;
@@ -171,6 +189,7 @@
 .epidoc-editor-content {
   flex: 1;
   overflow-y: auto;
+  counter-reset: epidoc-line;
   padding: var(--space-6);
   padding-left: 3.5em;
   font-family: 'Noto Sans Armenian', 'Noto Serif Armenian', Georgia, serif;
@@ -186,22 +205,27 @@
 
 /* ─── EpiDoc Visual Rendering (data-epidoc CSS) ── */
 
-/* Line break marker */
+/* Line break marker with auto-incrementing counter */
 span[data-epidoc="lb"] {
   display: inline-block;
   width: 0;
-  margin-left: -2.5em;
-  color: #94a3b8;
-  font-size: 0.75em;
-  font-family: var(--font-mono, monospace);
+  height: 0;
+  counter-increment: epidoc-line;
+  position: relative;
   user-select: none;
 }
 
 span[data-epidoc="lb"]::before {
-  content: attr(data-n);
+  content: counter(epidoc-line);
   position: absolute;
-  right: 0.5em;
+  left: -3em;
+  width: 2em;
+  text-align: right;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.7em;
   color: #94a3b8;
+  top: 0.2em;
+  pointer-events: none;
 }
 
 /* Ligature: arc above joined letters */
@@ -335,6 +359,56 @@ span[data-epidoc="cb"] {
   height: 1.4em;
   vertical-align: middle;
   margin: 0 4px;
+}
+
+/* ─── P1: New elements ─────────────────────────── */
+
+/* Scribe addition above line */
+span[data-epidoc="add"] {
+  font-size: 0.75em;
+  vertical-align: super;
+  color: var(--color-info, #3182ce);
+  border-bottom: 1px dotted var(--color-info, #3182ce);
+}
+
+/* Forename */
+span[data-epidoc="forename"] {
+  background: rgba(59, 130, 246, 0.08);
+  border-radius: 3px;
+  padding: 0 1px;
+}
+
+/* Surname / dynastic name */
+span[data-epidoc="surname"] {
+  background: rgba(59, 130, 246, 0.08);
+  border-radius: 3px;
+  padding: 0 1px;
+  font-variant: small-caps;
+}
+
+/* Epithet / toponymic name */
+span[data-epidoc="addName"] {
+  background: rgba(168, 85, 247, 0.1);
+  border-radius: 3px;
+  padding: 0 1px;
+  font-style: italic;
+}
+
+/* Choice (orig/reg) — show orig content, tooltip for reg */
+span[data-epidoc="choice"] {
+  border-bottom: 1px dashed #94a3b8;
+  cursor: help;
+}
+
+/* Cross symbol */
+span[data-epidoc="g cross"] {
+  color: #b45309;
+  font-weight: bold;
+}
+
+/* Punctuation / separator / numeral-marker */
+span[data-epidoc="g converter"] {
+  color: #6b7280;
 }
 
 /* ─── XML Source Panel ─────────────────────────── */

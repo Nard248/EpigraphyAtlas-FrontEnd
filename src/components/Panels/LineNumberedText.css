@@ -1,0 +1,37 @@
+.line-numbered-text {
+  font-family: var(--font-inscription, 'Noto Sans Armenian', 'Noto Serif Armenian', Georgia, serif);
+  font-size: var(--text-base);
+  line-height: var(--leading-loose);
+  padding: var(--space-3);
+  background: var(--color-bg-alt);
+  border-radius: var(--radius-md);
+}
+
+.numbered-line {
+  display: flex;
+  align-items: baseline;
+  min-height: 1.8em;
+}
+
+.line-number {
+  flex-shrink: 0;
+  width: 2.5em;
+  text-align: right;
+  padding-right: 1em;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.75em;
+  color: #94a3b8;
+  user-select: none;
+  line-height: inherit;
+}
+
+.line-content {
+  flex: 1;
+  min-width: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.line-content.armenian-text {
+  font-family: var(--font-inscription, 'Noto Sans Armenian', 'Noto Serif Armenian', Georgia, serif);
+}

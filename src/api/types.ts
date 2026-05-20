@@ -401,6 +401,8 @@ export interface ApiInscriptionDetail {
   date_armenian: string;
   date_gregorian: string;
   date_gregorian_int: number | null;
+  date_not_before: number | null;
+  date_not_after: number | null;
   date_precision: string;
   date_evidence: string;
   display_date: string;

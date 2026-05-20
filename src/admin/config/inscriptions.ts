@@ -94,9 +94,21 @@ export const inscriptionsConfig: AdminEntityConfig = {
     { key: 'date_text', label: 'Date (Text)', type: 'text', formGroup: 'Dating' },
     { key: 'date_armenian', label: 'Date (Armenian)', type: 'text', formGroup: 'Dating' },
     { key: 'date_gregorian', label: 'Date (Gregorian)', type: 'text', formGroup: 'Dating' },
-    { key: 'date_gregorian_int', label: 'Date (Gregorian Int)', type: 'number', formGroup: 'Dating' },
-    { key: 'date_precision', label: 'Date Precision', type: 'text', formGroup: 'Dating' },
-    { key: 'date_evidence', label: 'Date Evidence', type: 'text', formGroup: 'Dating' },
+    { key: 'date_gregorian_int', label: 'Exact Date (Year)', type: 'number', formGroup: 'Dating', helpText: 'Pattern A: exact year' },
+    { key: 'date_not_before', label: 'Not Before (Year)', type: 'number', formGroup: 'Dating', helpText: 'Pattern B: range lower bound' },
+    { key: 'date_not_after', label: 'Not After (Year)', type: 'number', formGroup: 'Dating', helpText: 'Pattern B: range upper bound' },
+    { key: 'date_precision', label: 'Date Precision', type: 'select', formGroup: 'Dating', options: [
+      { value: 'exact', label: 'Exact' },
+      { value: 'high', label: 'High' },
+      { value: 'medium', label: 'Medium' },
+      { value: 'low', label: 'Low' },
+    ] },
+    { key: 'date_evidence', label: 'Date Evidence', type: 'select', formGroup: 'Dating', options: [
+      { value: 'internal-date', label: 'Internal date' },
+      { value: 'lettering', label: 'Lettering' },
+      { value: 'context', label: 'Context' },
+      { value: 'archaeological', label: 'Archaeological' },
+    ] },
 
     // ── Dimensions ────────────────────────────────────────
     { key: 'dimensions_h', label: 'Height', type: 'number', formGroup: 'Dimensions' },

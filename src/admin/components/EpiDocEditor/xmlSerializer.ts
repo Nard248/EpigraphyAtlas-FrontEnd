@@ -1,11 +1,30 @@
 /**
  * Serialize the contenteditable DOM back to TEI XML.
- * Walks the DOM tree and converts <span data-epidoc="..."> elements
- * to their TEI XML equivalents.
+ *
+ * Uses a generic data-attrs JSON blob to preserve ALL original XML attributes
+ * that were stored during parsing. The getStoredAttrs() function merges these
+ * with any attributes the serializer explicitly sets, preventing data loss.
  */
 
 export function serializeToXML(container: HTMLElement): string {
   return walkNode(container);
+}
+
+/**
+ * Read the stored attribute blob from data-attrs JSON.
+ * Returns an attribute string like ` calendar="..." when-custom="..."`.
+ * Excludes attributes that the caller will handle explicitly (via `exclude`).
+ */
+function getStoredAttrs(el: HTMLElement, exclude: string[] = []): string {
+  try {
+    const attrs: Record<string, string> = JSON.parse(el.dataset.attrs || '{}');
+    return Object.entries(attrs)
+      .filter(([k]) => !exclude.includes(k))
+      .map(([k, v]) => ` ${k}="${escapeAttr(v)}"`)
+      .join('');
+  } catch {
+    return '';
+  }
 }
 
 function walkNode(node: Node): string {
@@ -16,11 +35,10 @@ function walkNode(node: Node): string {
 
   const el = node as HTMLElement;
 
-  // Handle <br> elements (visual line breaks in editor) — skip them
-  // since <lb/> elements handle line breaks in TEI
+  // <br> → skip (visual-only; <lb/> handles line breaks in TEI)
   if (el.tagName === 'BR') return '';
 
-  // Handle <strong> → <emph rend="bold">
+  // <strong> → <emph rend="bold">
   if (el.tagName === 'STRONG') {
     return `<emph rend="bold">${childrenXML(el)}</emph>`;
   }
@@ -32,90 +50,146 @@ function walkNode(node: Node): string {
   const name = parts[0];
 
   switch (name) {
+    // ─── Empty / self-closing ────────────────────────
     case 'lb': {
       const n = el.getAttribute('data-n');
-      return n ? `<lb n="${escapeAttr(n)}"/>` : '<lb/>';
+      const extra = getStoredAttrs(el, ['n']);
+      return n ? `<lb n="${escapeAttr(n)}"${extra}/>` : `<lb${extra}/>`;
     }
 
-    case 'hi': {
-      const rend = parts[1] || '';
-      return `<hi rend="${escapeAttr(rend)}">${childrenXML(el)}</hi>`;
-    }
-
-    case 'w': {
-      const attrs: string[] = [];
-      if (el.dataset.lemma) attrs.push(`lemma="${escapeAttr(el.dataset.lemma)}"`);
-      if (el.dataset.pos) attrs.push(`pos="${escapeAttr(el.dataset.pos)}"`);
-      const attrStr = attrs.length ? ' ' + attrs.join(' ') : '';
-      return `<w${attrStr}>${childrenXML(el)}</w>`;
-    }
-
-    case 'persName': {
-      const ref = el.dataset.ref ? ` ref="${escapeAttr(el.dataset.ref)}"` : '';
-      return `<persName${ref}>${childrenXML(el)}</persName>`;
-    }
-
-    case 'placeName': {
-      const ref = el.dataset.ref ? ` ref="${escapeAttr(el.dataset.ref)}"` : '';
-      return `<placeName${ref}>${childrenXML(el)}</placeName>`;
-    }
-
-    case 'roleName':
-      return `<roleName>${childrenXML(el)}</roleName>`;
-
-    case 'date':
-      return `<date>${childrenXML(el)}</date>`;
-
-    case 'num': {
-      const attrs: string[] = [];
-      if (el.dataset.value) attrs.push(`value="${escapeAttr(el.dataset.value)}"`);
-      if (el.dataset.system) attrs.push(`type="${escapeAttr(el.dataset.system)}"`);
-      const attrStr = attrs.length ? ' ' + attrs.join(' ') : '';
-      return `<num${attrStr}>${childrenXML(el)}</num>`;
-    }
-
-    case 'g': {
-      const gType = parts[1] || 'unknown-mark';
-      const subtype = el.dataset.subtype ? ` subtype="${escapeAttr(el.dataset.subtype)}"` : '';
-      return `<g type="${escapeAttr(gType)}"${subtype}>${childrenXML(el)}</g>`;
-    }
-
-    case 'unclear':
-      return `<unclear>${childrenXML(el)}</unclear>`;
-
-    case 'supplied': {
-      const reason = el.dataset.reason ? ` reason="${escapeAttr(el.dataset.reason)}"` : '';
-      return `<supplied${reason}>${childrenXML(el)}</supplied>`;
+    case 'cb': {
+      const n = el.getAttribute('data-n');
+      const extra = getStoredAttrs(el, ['n']);
+      return n ? `<cb n="${escapeAttr(n)}"${extra}/>` : `<cb${extra}/>`;
     }
 
     case 'gap': {
       const reason = el.getAttribute('data-gap-reason') || 'lost';
       const unit = el.getAttribute('data-gap-unit') || 'char';
       const extent = el.getAttribute('data-gap-extent') || 'unknown';
-      return `<gap reason="${escapeAttr(reason)}" unit="${escapeAttr(unit)}" extent="${escapeAttr(extent)}"/>`;
+      const extra = getStoredAttrs(el, ['reason', 'unit', 'extent']);
+      return `<gap reason="${escapeAttr(reason)}" unit="${escapeAttr(unit)}" extent="${escapeAttr(extent)}"${extra}/>`;
     }
 
     case 'space': {
       const extent = el.getAttribute('data-space-extent') || '1';
-      return `<space quantity="${escapeAttr(extent)}" unit="char"/>`;
+      const extra = getStoredAttrs(el, ['quantity', 'extent', 'unit']);
+      return `<space quantity="${escapeAttr(extent)}" unit="char"${extra}/>`;
     }
 
-    case 'cb': {
-      const n = el.getAttribute('data-n');
-      return n ? `<cb n="${escapeAttr(n)}"/>` : '<cb/>';
+    // ─── Join (hidden metadata) ──────────────────────
+    case 'join': {
+      const extra = getStoredAttrs(el);
+      return `<join${extra}/>`;
     }
 
+    // ─── Highlight ───────────────────────────────────
+    case 'hi': {
+      const rend = parts[1] || '';
+      const xmlId = el.dataset.xmlid ? ` xml:id="${escapeAttr(el.dataset.xmlid)}"` : '';
+      const extra = getStoredAttrs(el, ['rend', 'xml:id']);
+      return `<hi rend="${escapeAttr(rend)}"${xmlId}${extra}>${childrenXML(el)}</hi>`;
+    }
+
+    // ─── Words ───────────────────────────────────────
+    case 'w': {
+      const a: string[] = [];
+      if (el.dataset.lemma) a.push(`lemma="${escapeAttr(el.dataset.lemma)}"`);
+      if (el.dataset.pos) a.push(`pos="${escapeAttr(el.dataset.pos)}"`);
+      const extra = getStoredAttrs(el, ['lemma', 'pos']);
+      return `<w${a.length ? ' ' + a.join(' ') : ''}${extra}>${childrenXML(el)}</w>`;
+    }
+
+    // ─── Named entities ──────────────────────────────
+    case 'persName': {
+      const ref = el.dataset.ref ? ` ref="${escapeAttr(el.dataset.ref)}"` : '';
+      const xmlId = el.dataset.xmlid ? ` xml:id="${escapeAttr(el.dataset.xmlid)}"` : '';
+      const extra = getStoredAttrs(el, ['ref', 'xml:id']);
+      return `<persName${xmlId}${ref}${extra}>${childrenXML(el)}</persName>`;
+    }
+
+    case 'forename': {
+      const extra = getStoredAttrs(el);
+      return `<forename${extra}>${childrenXML(el)}</forename>`;
+    }
+
+    case 'surname': {
+      const extra = getStoredAttrs(el);
+      return `<surname${extra}>${childrenXML(el)}</surname>`;
+    }
+
+    case 'addName': {
+      const type = el.dataset.type ? ` type="${escapeAttr(el.dataset.type)}"` : '';
+      const extra = getStoredAttrs(el, ['type']);
+      return `<addName${type}${extra}>${childrenXML(el)}</addName>`;
+    }
+
+    case 'placeName': {
+      const ref = el.dataset.ref ? ` ref="${escapeAttr(el.dataset.ref)}"` : '';
+      const extra = getStoredAttrs(el, ['ref']);
+      return `<placeName${ref}${extra}>${childrenXML(el)}</placeName>`;
+    }
+
+    case 'roleName': {
+      const type = el.dataset.type ? ` type="${escapeAttr(el.dataset.type)}"` : '';
+      const corresp = el.dataset.corresp ? ` corresp="${escapeAttr(el.dataset.corresp)}"` : '';
+      const extra = getStoredAttrs(el, ['type', 'corresp']);
+      return `<roleName${type}${corresp}${extra}>${childrenXML(el)}</roleName>`;
+    }
+
+    case 'date': {
+      const extra = getStoredAttrs(el);
+      return `<date${extra}>${childrenXML(el)}</date>`;
+    }
+
+    // ─── Numerals ────────────────────────────────────
+    case 'num': {
+      const a: string[] = [];
+      if (el.dataset.value) a.push(`value="${escapeAttr(el.dataset.value)}"`);
+      if (el.dataset.system) a.push(`type="${escapeAttr(el.dataset.system)}"`);
+      const extra = getStoredAttrs(el, ['value', 'type']);
+      return `<num${a.length ? ' ' + a.join(' ') : ''}${extra}>${childrenXML(el)}</num>`;
+    }
+
+    // ─── Glyphs / symbols ───────────────────────────
+    case 'g': {
+      const gType = parts[1] || 'unknown-mark';
+      const subtype = el.dataset.subtype ? ` subtype="${escapeAttr(el.dataset.subtype)}"` : '';
+      const quantity = el.dataset.quantity ? ` quantity="${escapeAttr(el.dataset.quantity)}"` : '';
+      const ref = el.dataset.ref ? ` ref="${escapeAttr(el.dataset.ref)}"` : '';
+      const ana = el.dataset.ana ? ` ana="${escapeAttr(el.dataset.ana)}"` : '';
+      const extra = getStoredAttrs(el, ['type', 'subtype', 'quantity', 'ref', 'ana']);
+      return `<g type="${escapeAttr(gType)}"${subtype}${quantity}${ref}${ana}${extra}>${childrenXML(el)}</g>`;
+    }
+
+    // ─── Text certainty ─────────────────────────────
+    case 'unclear': {
+      const extra = getStoredAttrs(el);
+      return `<unclear${extra}>${childrenXML(el)}</unclear>`;
+    }
+
+    case 'supplied': {
+      const reason = el.dataset.reason ? ` reason="${escapeAttr(el.dataset.reason)}"` : '';
+      const extra = getStoredAttrs(el, ['reason']);
+      return `<supplied${reason}${extra}>${childrenXML(el)}</supplied>`;
+    }
+
+    // ─── Scribe additions ───────────────────────────
+    case 'add': {
+      const place = el.dataset.place ? ` place="${escapeAttr(el.dataset.place)}"` : '';
+      const extra = getStoredAttrs(el, ['place']);
+      return `<add${place}${extra}>${childrenXML(el)}</add>`;
+    }
+
+    // ─── Abbreviations ──────────────────────────────
     case 'abbr': {
-      // Check for hidden expansion span
       const hiddenSpan = Array.from(el.childNodes).find(
         (n): n is HTMLElement =>
           n.nodeType === Node.ELEMENT_NODE &&
           (n as HTMLElement).getAttribute('data-epidoc') === 'expan-hidden'
       );
-
       const expText = hiddenSpan ? hiddenSpan.textContent || '' : '';
 
-      // Get visible children (exclude hidden expansion)
       const visibleChildren = Array.from(el.childNodes)
         .filter((n) => {
           if (n.nodeType === Node.ELEMENT_NODE) {
@@ -127,13 +201,48 @@ function walkNode(node: Node): string {
         .join('');
 
       if (expText) {
-        return `<expan><abbr>${visibleChildren}</abbr><ex>${escapeXML(expText)}</ex></expan>`;
+        const ana = el.dataset.ana ? ` ana="${escapeAttr(el.dataset.ana)}"` : '';
+        const extra = getStoredAttrs(el, ['ana']);
+        return `<expan${ana}${extra}><abbr>${visibleChildren}</abbr><ex>${escapeXML(expText)}</ex></expan>`;
       }
-      return `<abbr>${visibleChildren}</abbr>`;
+      const extra = getStoredAttrs(el);
+      return `<abbr${extra}>${visibleChildren}</abbr>`;
     }
 
     case 'expan-hidden':
-      return ''; // Never serialize the hidden expansion directly
+      return '';
+
+    // ─── Choice (orig/reg round-trip) ───────────────
+    case 'choice': {
+      // Visible children are the <orig> content
+      const origContent = Array.from(el.childNodes)
+        .filter((n) => {
+          if (n.nodeType === Node.ELEMENT_NODE) {
+            const de = (n as HTMLElement).getAttribute('data-epidoc');
+            return de !== 'reg-hidden';
+          }
+          return true;
+        })
+        .map(walkNode)
+        .join('');
+
+      // Hidden reg content
+      const regSpan = Array.from(el.childNodes).find(
+        (n): n is HTMLElement =>
+          n.nodeType === Node.ELEMENT_NODE &&
+          (n as HTMLElement).getAttribute('data-epidoc') === 'reg-hidden'
+      );
+      const regXml = regSpan?.dataset.xml || '';
+
+      const extra = getStoredAttrs(el);
+      if (regXml) {
+        return `<choice${extra}><orig>${origContent}</orig><reg>${regXml}</reg></choice>`;
+      }
+      return `<choice${extra}><orig>${origContent}</orig></choice>`;
+    }
+
+    case 'reg-hidden':
+      return '';
 
     default:
       return childrenXML(el);

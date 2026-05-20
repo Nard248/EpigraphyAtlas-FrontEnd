@@ -1,14 +1,12 @@
 import { useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, useMap, GeoJSON, Marker, CircleMarker, Tooltip } from 'react-leaflet';
+import { MapContainer, TileLayer, useMap, Marker, CircleMarker, Tooltip } from 'react-leaflet';
 import L from 'leaflet';
 import type {
-  GeoJSONFeatureCollection,
-  GeoJSONFeature,
   ApiMapMonumentFeatureCollection,
   ApiMapMonumentFeature,
+  ApiInscriptionDetail,
 } from '../../api';
 import { useLocalizedText } from '../../context/LanguageContext';
-import { useMapZoom } from '../../hooks/useMapZoom';
 import 'leaflet/dist/leaflet.css';
 
 // Fix for default marker icons in Leaflet with bundlers
@@ -23,37 +21,16 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-// ─── Icon factories ────────────────────────────────
-
-/** Teardrop marker for individual inscriptions */
-const createInscriptionIcon = (color: string, selected = false) => {
-  const size = selected ? 30 : 24;
-  const extraStyle = selected
-    ? 'animation: marker-pulse 1.5s ease-in-out infinite; filter: drop-shadow(0 0 6px rgba(245,158,11,0.6));'
-    : '';
-  return L.divIcon({
-    className: 'custom-marker',
-    html: `<div style="
-      background-color: ${color};
-      width: ${size}px; height: ${size}px;
-      border-radius: 50% 50% 50% 0;
-      transform: rotate(-45deg);
-      border: 2px solid white;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.3);
-      ${extraStyle}
-    "></div>`,
-    iconSize: [size, size],
-    iconAnchor: [size / 2, size],
-    popupAnchor: [0, -size],
-  });
-};
+// ─── Icon factory ──────────────────────────────────
 
 /** Monument bubble with visible count number */
 const createMonumentBubbleIcon = (count: number, selected = false) => {
   const size = 28 + Math.min(count * 3, 20);
   const bg = selected ? '#f59e0b' : '#b45309';
   const border = selected ? '3px solid #fff' : '2px solid rgba(255,255,255,0.8)';
-  const shadow = selected ? '0 0 0 4px rgba(245,158,11,0.3), 0 2px 8px rgba(0,0,0,0.3)' : '0 2px 8px rgba(0,0,0,0.3)';
+  const shadow = selected
+    ? '0 0 0 4px rgba(245,158,11,0.3), 0 2px 8px rgba(0,0,0,0.3)'
+    : '0 2px 8px rgba(0,0,0,0.3)';
   return L.divIcon({
     className: 'monument-bubble-icon',
     html: `<div style="
@@ -72,31 +49,12 @@ const createMonumentBubbleIcon = (count: number, selected = false) => {
   });
 };
 
-// Color mapping for inscription types
-const typeColors: Record<string, string> = {
-  'donation': '#2563eb',
-  'construction': '#16a34a',
-  'commemorative': '#9333ea',
-  'epitaph': '#dc2626',
-};
-
-const getColorForType = (inscriptionType: string | null): string => {
-  if (!inscriptionType) return '#6b7280';
-  const lower = inscriptionType.toLowerCase();
-  for (const [key, color] of Object.entries(typeColors)) {
-    if (lower.includes(key)) return color;
-  }
-  return '#6b7280';
-};
-
 // ─── Props ─────────────────────────────────────────
 
 interface MapViewProps {
-  mapData: GeoJSONFeatureCollection | null;
-  monumentData?: ApiMapMonumentFeatureCollection | null;
-  selectedId: number | null;
+  monumentData: ApiMapMonumentFeatureCollection | null;
+  selectedInscription?: ApiInscriptionDetail | null;
   selectedMonumentId?: string | null;
-  onFeatureClick: (id: number) => void;
   onMonumentClick?: (monumentXmlId: string) => void;
   loading?: boolean;
   error?: string | null;
@@ -107,27 +65,27 @@ interface MapViewProps {
 // ─── MapController ─────────────────────────────────
 
 function MapController({
-  selectedId,
-  mapData,
+  selectedInscriptionLat,
+  selectedInscriptionLng,
   selectedMonumentId,
   monumentData,
 }: {
-  selectedId: number | null;
-  mapData: GeoJSONFeatureCollection | null;
+  selectedInscriptionLat: number | null;
+  selectedInscriptionLng: number | null;
   selectedMonumentId?: string | null;
   monumentData?: ApiMapMonumentFeatureCollection | null;
 }) {
   const map = useMap();
 
   useEffect(() => {
-    if (selectedId && mapData) {
-      const feature = mapData.features.find((f) => f.properties.id === selectedId);
-      if (feature) {
-        const [lng, lat] = feature.geometry.coordinates;
-        map.setView([lat, lng], Math.max(map.getZoom(), 12), { animate: true });
-      }
+    if (selectedInscriptionLat != null && selectedInscriptionLng != null) {
+      map.setView(
+        [selectedInscriptionLat, selectedInscriptionLng],
+        Math.max(map.getZoom(), 12),
+        { animate: true }
+      );
     }
-  }, [selectedId, mapData, map]);
+  }, [selectedInscriptionLat, selectedInscriptionLng, map]);
 
   useEffect(() => {
     if (selectedMonumentId && monumentData) {
@@ -144,7 +102,13 @@ function MapController({
   return null;
 }
 
-// ─── Monument Layer (clustered view) ───────────────
+// ─── Monument Layer ────────────────────────────────
+
+type MonumentGroup = {
+  lat: number;
+  lng: number;
+  features: ApiMapMonumentFeature[];
+};
 
 function MonumentLayer({
   monumentData,
@@ -157,34 +121,87 @@ function MonumentLayer({
 }) {
   const getText = useLocalizedText();
 
+  // Group features by exact coordinate so overlapping monuments collapse into
+  // one bubble with a summed inscription count.
+  const groups = useMemo<MonumentGroup[]>(() => {
+    const byCoord = new Map<string, MonumentGroup>();
+    for (const f of monumentData.features) {
+      if (!f.geometry) continue;
+      const [lng, lat] = f.geometry.coordinates;
+      const key = `${lng.toFixed(6)}|${lat.toFixed(6)}`;
+      let group = byCoord.get(key);
+      if (!group) {
+        group = { lat, lng, features: [] };
+        byCoord.set(key, group);
+      }
+      group.features.push(f);
+    }
+    return Array.from(byCoord.values());
+  }, [monumentData]);
+
   return (
     <>
-      {monumentData.features.map((feature: ApiMapMonumentFeature) => {
-        if (!feature.geometry) return null;
-        const props = feature.properties;
-        const [lng, lat] = feature.geometry.coordinates;
-        const isSelected = props.monument_xml_id === selectedMonumentId;
-        const name = getText({
-          en: props.monument_name_en || '',
-          hy: props.monument_name_hy || '',
-        });
+      {groups.map((group) => {
+        const totalCount = group.features.reduce(
+          (sum, f) => sum + f.properties.inscription_count,
+          0
+        );
+        const isSelected = group.features.some(
+          (f) => f.properties.monument_xml_id === selectedMonumentId
+        );
+        const key = group.features.map((f) => f.properties.monument_xml_id).join('|');
+        const primary = group.features[0];
+        const isSingle = group.features.length === 1;
 
         return (
           <Marker
-            key={props.monument_xml_id}
-            position={[lat, lng]}
-            icon={createMonumentBubbleIcon(props.inscription_count, isSelected)}
+            key={key}
+            position={[group.lat, group.lng]}
+            icon={createMonumentBubbleIcon(totalCount, isSelected)}
             eventHandlers={{
-              click: () => onMonumentClick?.(props.monument_xml_id),
+              click: () => {
+                // With multiple monuments at the same point, default to the
+                // first; the tooltip lists all of them so the user can still
+                // navigate via the sidebar hierarchy tree.
+                onMonumentClick?.(primary.properties.monument_xml_id);
+              },
             }}
           >
             <Tooltip direction="top" offset={[0, -20]} opacity={0.95}>
               <div style={{ textAlign: 'center' }}>
-                <strong>{name}</strong>
-                <br />
-                <span style={{ fontSize: 11, color: '#666' }}>
-                  {props.place_name_en}{props.region_name_en ? `, ${props.region_name_en}` : ''}
-                </span>
+                {isSingle ? (
+                  <>
+                    <strong>
+                      {getText({
+                        en: primary.properties.monument_name_en || '',
+                        hy: primary.properties.monument_name_hy || '',
+                      })}
+                    </strong>
+                    <br />
+                    <span style={{ fontSize: 11, color: '#666' }}>
+                      {primary.properties.place_name_en}
+                      {primary.properties.region_name_en
+                        ? `, ${primary.properties.region_name_en}`
+                        : ''}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <strong>{group.features.length} monuments here</strong>
+                    {group.features.map((f) => (
+                      <div
+                        key={f.properties.monument_xml_id}
+                        style={{ fontSize: 11, color: '#666', marginTop: 4 }}
+                      >
+                        {getText({
+                          en: f.properties.monument_name_en || '',
+                          hy: f.properties.monument_name_hy || '',
+                        })}{' '}
+                        ({f.properties.inscription_count})
+                      </div>
+                    ))}
+                  </>
+                )}
               </div>
             </Tooltip>
           </Marker>
@@ -194,97 +211,21 @@ function MonumentLayer({
   );
 }
 
-// ─── Inscription Layer (zoomed-in view) ────────────
-
-function InscriptionLayer({
-  mapData,
-  selectedId,
-  onFeatureClick,
-}: {
-  mapData: GeoJSONFeatureCollection;
-  selectedId: number | null;
-  onFeatureClick: (id: number) => void;
-}) {
-  const getText = useLocalizedText();
-
-  const geoJsonOptions = useMemo(() => ({
-    pointToLayer: (feature: GeoJSONFeature, latlng: L.LatLng) => {
-      const props = feature.properties;
-      const isSelected = props.id === selectedId;
-      const color = isSelected ? '#f59e0b' : getColorForType(props.inscription_type_en);
-      return L.marker(latlng, {
-        icon: createInscriptionIcon(color, isSelected),
-        zIndexOffset: isSelected ? 1000 : 0,
-      });
-    },
-    onEachFeature: (feature: GeoJSONFeature, layer: L.Layer) => {
-      const props = feature.properties;
-      const title = getText({ en: props.title_en, hy: props.title_hy });
-      const monumentName = getText({
-        en: props.monument_name_en || '',
-        hy: props.monument_name_hy || '',
-      });
-      const placeName = getText({
-        en: props.place_name_en || '',
-        hy: props.place_name_hy || '',
-      });
-
-      layer.bindPopup(`
-        <div class="marker-popup">
-          <h3 style="margin: 0 0 8px 0; font-size: 14px; font-weight: 600;">
-            ${props.xml_id}
-          </h3>
-          <p style="margin: 0 0 4px 0; font-size: 13px;">
-            ${title}
-          </p>
-          <p style="margin: 0; font-size: 12px; color: #666;">
-            ${props.display_date || ''} &bull; ${monumentName || placeName}
-          </p>
-          ${props.inscription_type_en ? `
-            <span style="
-              display: inline-block; font-size: 11px; font-weight: 500;
-              color: #2563eb; background: #dbeafe;
-              padding: 2px 8px; border-radius: 4px; margin-top: 8px;
-            ">${props.inscription_type_en}</span>
-          ` : ''}
-        </div>
-      `);
-
-      layer.on('click', () => onFeatureClick(props.id));
-    },
-  }), [selectedId, onFeatureClick, getText]);
-
-  return (
-    <GeoJSON
-      key={`inscriptions-${selectedId}-${mapData.features.length}`}
-      data={mapData}
-      pointToLayer={geoJsonOptions.pointToLayer}
-      onEachFeature={geoJsonOptions.onEachFeature}
-    />
-  );
-}
-
 // ─── Selected inscription highlight ring ───────────
-// Always rendered (regardless of zoom) so the selection is visible
-// even when the layer hasn't switched yet
 
 function SelectionHighlight({
-  selectedId,
-  mapData,
+  lat,
+  lng,
+  id,
 }: {
-  selectedId: number | null;
-  mapData: GeoJSONFeatureCollection | null;
+  lat: number | null;
+  lng: number | null;
+  id: number | null;
 }) {
-  if (!selectedId || !mapData) return null;
-
-  const feature = mapData.features.find((f) => f.properties.id === selectedId);
-  if (!feature) return null;
-
-  const [lng, lat] = feature.geometry.coordinates;
-
+  if (lat == null || lng == null || id == null) return null;
   return (
     <CircleMarker
-      key={`highlight-${selectedId}`}
+      key={`highlight-${id}`}
       center={[lat, lng]}
       radius={18}
       pathOptions={{
@@ -298,75 +239,37 @@ function SelectionHighlight({
   );
 }
 
-// ─── Zoom-aware layer switcher ─────────────────────
-
-function ZoomLayerSwitcher({
-  mapData,
-  monumentData,
-  selectedId,
-  selectedMonumentId,
-  onFeatureClick,
-  onMonumentClick,
-}: {
-  mapData: GeoJSONFeatureCollection | null;
-  monumentData?: ApiMapMonumentFeatureCollection | null;
-  selectedId: number | null;
-  selectedMonumentId?: string | null;
-  onFeatureClick: (id: number) => void;
-  onMonumentClick?: (xmlId: string) => void;
-}) {
-  const { isClusteredView } = useMapZoom();
-
-  if (isClusteredView && monumentData) {
-    return (
-      <MonumentLayer
-        monumentData={monumentData}
-        selectedMonumentId={selectedMonumentId}
-        onMonumentClick={onMonumentClick}
-      />
-    );
-  }
-
-  if (mapData) {
-    return (
-      <InscriptionLayer
-        mapData={mapData}
-        selectedId={selectedId}
-        onFeatureClick={onFeatureClick}
-      />
-    );
-  }
-
-  return null;
-}
-
 // ─── Main MapView ──────────────────────────────────
 
 export function MapView({
-  mapData,
   monumentData,
-  selectedId,
+  selectedInscription,
   selectedMonumentId,
-  onFeatureClick,
   onMonumentClick,
   loading = false,
   error = null,
   center = [40.0, 46.7],
   zoom = 9,
 }: MapViewProps) {
+  const selLat = selectedInscription?.latitude ?? null;
+  const selLng = selectedInscription?.longitude ?? null;
+  const selId = selectedInscription?.id ?? null;
 
   if (error) {
     return (
-      <div className="map-error" style={{
-        height: '100%',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        gap: '1rem',
-        color: '#dc2626',
-        background: '#fef2f2',
-      }}>
+      <div
+        className="map-error"
+        style={{
+          height: '100%',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexDirection: 'column',
+          gap: '1rem',
+          color: '#dc2626',
+          background: '#fef2f2',
+        }}
+      >
         <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
           <circle cx="12" cy="12" r="10" />
           <line x1="12" y1="8" x2="12" y2="12" />
@@ -381,19 +284,21 @@ export function MapView({
   return (
     <div style={{ height: '100%', width: '100%', position: 'relative' }}>
       {loading && (
-        <div style={{
-          position: 'absolute',
-          top: '1rem',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          zIndex: 1000,
-          background: 'white',
-          padding: '0.5rem 1rem',
-          borderRadius: '8px',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
-          fontSize: '0.875rem',
-          color: '#6b7280',
-        }}>
+        <div
+          style={{
+            position: 'absolute',
+            top: '1rem',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 1000,
+            background: 'white',
+            padding: '0.5rem 1rem',
+            borderRadius: '8px',
+            boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+            fontSize: '0.875rem',
+            color: '#6b7280',
+          }}
+        >
           Loading map data...
         </div>
       )}
@@ -410,23 +315,21 @@ export function MapView({
         />
 
         <MapController
-          selectedId={selectedId}
-          mapData={mapData}
+          selectedInscriptionLat={selLat}
+          selectedInscriptionLng={selLng}
           selectedMonumentId={selectedMonumentId}
           monumentData={monumentData}
         />
 
-        <ZoomLayerSwitcher
-          mapData={mapData}
-          monumentData={monumentData}
-          selectedId={selectedId}
-          selectedMonumentId={selectedMonumentId}
-          onFeatureClick={onFeatureClick}
-          onMonumentClick={onMonumentClick}
-        />
+        {monumentData && (
+          <MonumentLayer
+            monumentData={monumentData}
+            selectedMonumentId={selectedMonumentId}
+            onMonumentClick={onMonumentClick}
+          />
+        )}
 
-        {/* Selection highlight — always visible regardless of zoom layer */}
-        <SelectionHighlight selectedId={selectedId} mapData={mapData} />
+        <SelectionHighlight lat={selLat} lng={selLng} id={selId} />
       </MapContainer>
     </div>
   );

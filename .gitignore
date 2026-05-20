@@ -26,3 +26,7 @@ dist-ssr
 # Project-specific
 Docs/
 playwright-report/
+/.claude/
+/.agents/
+/.playwright-mcp/
+/.remember/

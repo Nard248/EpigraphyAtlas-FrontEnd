@@ -30,11 +30,7 @@ export default function AdminEntityPage() {
 
   const debouncedSearch = useDebounce(search);
 
-  // Reset filters when entity changes
-  const prevSlug = useState(entitySlug)[0];
-  if (prevSlug !== entitySlug) {
-    // Handled by React remount via key below
-  }
+
 
   // Build query params (includes table filter values)
   const queryParams = useMemo(() => {
@@ -147,7 +143,11 @@ export default function AdminEntityPage() {
 
   const pageSize = config.pageSize ?? 25;
   const totalCount = data?.count ?? 0;
-  const totalPages = Math.ceil(totalCount / pageSize);
+  const resultsOnPage = data?.results?.length ?? 0;
+  // Backend may ignore page_size and return all results on one page.
+  // If results count equals total count, there's only 1 page.
+  const effectivePageSize = (page === 1 && resultsOnPage >= totalCount) ? totalCount : pageSize;
+  const totalPages = effectivePageSize > 0 ? Math.ceil(totalCount / effectivePageSize) : 1;
   const items = (data?.results ?? []) as Record<string, unknown>[];
   const displayField = config.displayField ?? 'name_en';
   const isSubmitting = createMut.isPending || updateMut.isPending || uploadMut.isPending;

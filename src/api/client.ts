@@ -27,7 +27,6 @@ import type {
   ApiCondition,
   ApiPeriod,
   ApiBibliography,
-  GeoJSONFeatureCollection,
   ApiMapMonumentFeatureCollection,
   ApiPlaceHierarchyCountry,
   ApiStatistics,
@@ -187,10 +186,6 @@ class EpigraphyAPI {
   }
 
   // ==================== Map Data ====================
-
-  async getMapData(): Promise<GeoJSONFeatureCollection> {
-    return this.fetch('/map-data/');
-  }
 
   async getMapMonuments(): Promise<ApiMapMonumentFeatureCollection> {
     return this.fetch('/map-monuments/');

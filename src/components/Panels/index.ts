@@ -6,3 +6,4 @@ export { MonumentCarousel } from './MonumentCarousel';
 export { MonumentContext } from './MonumentContext';
 export { InscriptionTextTabs } from './InscriptionTextTabs';
 export { ImageGallery } from './ImageGallery';
+export { LineNumberedText } from './LineNumberedText';

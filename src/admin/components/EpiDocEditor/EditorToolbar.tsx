@@ -5,6 +5,7 @@ interface ToolbarProps {
   onSave: () => void;
   onExport: () => void;
   status: 'ready' | 'saving' | 'saved' | 'error' | 'dirty';
+  ligaturePending?: boolean;
 }
 
 interface ToolbarButton {
@@ -19,34 +20,46 @@ interface ToolbarButton {
 const buttons: ToolbarButton[] = [
   // Text markup
   { label: 'Lig', action: 'wrap:hi', attrs: { rend: 'ligature' }, title: 'Ligature', shortcut: 'Ctrl+L', group: 'markup' },
-  { label: 'T̄', action: 'wrap:hi', attrs: { rend: 'titulus' }, title: 'Honorific line (titulus)', shortcut: 'Ctrl+T', group: 'markup' },
-  { label: 'Abbr', action: 'abbr', title: 'Abbreviation → expansion', shortcut: 'Ctrl+B', group: 'markup' },
-  { label: '[…]', action: 'wrap:supplied', title: 'Supplied text', shortcut: 'Ctrl+U', group: 'markup' },
+  { label: 'Link', action: 'lig-connect', title: 'Connect ligature across words (two-step: click on fragment A, then on fragment B)', group: 'markup' },
+  { label: 'T\u0304', action: 'wrap:hi', attrs: { rend: 'titulus' }, title: 'Honorific line (titulus)', shortcut: 'Ctrl+T', group: 'markup' },
+  { label: 'Abbr', action: 'abbr', title: 'Abbreviation \u2192 expansion', shortcut: 'Ctrl+B', group: 'markup' },
+  { label: '[\u2026]', action: 'wrap:supplied', title: 'Supplied text', shortcut: 'Ctrl+U', group: 'markup' },
   { label: '?', action: 'wrap:unclear', title: 'Unclear text', shortcut: 'Ctrl+;', group: 'markup' },
+  { label: '\u02C4', action: 'wrap:add', attrs: { place: 'above' }, title: 'Scribe addition (above line)', group: 'markup' },
 
   // Structural
   { label: 'W', action: 'wrap:w', title: 'Mark as word', shortcut: 'Ctrl+W', group: 'structure' },
-  { label: '↵', action: 'insert:lb', title: 'Line break', group: 'structure' },
-  { label: '‖', action: 'insert:cb', title: 'Column break', group: 'structure' },
-  { label: '⌀', action: 'insert:gap', title: 'Lacuna / gap', shortcut: 'Ctrl+G', group: 'structure' },
-  { label: '⎵', action: 'insert:space', title: 'Vacant space', group: 'structure' },
+  { label: '\u21B5', action: 'insert:lb', title: 'Line break', group: 'structure' },
+  { label: '\u2016', action: 'insert:cb', title: 'Column break', group: 'structure' },
+  { label: '\u2300', action: 'insert:gap', title: 'Lacuna / gap', shortcut: 'Ctrl+G', group: 'structure' },
+  { label: '\u23B5', action: 'insert:space', title: 'Vacant space', group: 'structure' },
 
-  // Named entities
-  { label: 'Person', action: 'wrap:persName', title: 'Person name', group: 'entities' },
-  { label: 'Place', action: 'wrap:placeName', title: 'Place name', group: 'entities' },
-  { label: 'Date', action: 'wrap:date', title: 'Date', group: 'entities' },
+  // Named entities — persons
+  { label: 'Person', action: 'wrap:persName', title: 'Person name', group: 'names' },
+  { label: 'First', action: 'wrap:forename', title: 'Forename', group: 'names' },
+  { label: 'Last', action: 'wrap:surname', title: 'Surname / dynastic name', group: 'names' },
+  { label: 'Epithet', action: 'dialog:addName', title: 'Epithet / toponymic name', group: 'names' },
+  { label: 'Role', action: 'dialog:roleName', title: 'Role / title', group: 'names' },
+
+  // Named entities — other
+  { label: 'Place', action: 'dialog:placeName', title: 'Place name (search monuments/places or external reference)', group: 'entities' },
+  { label: 'Date', action: 'dialog:date', title: 'Date in text', group: 'entities' },
   { label: '#', action: 'wrap:num', title: 'Numeral', shortcut: 'Ctrl+M', group: 'entities' },
 
   // Symbols
-  { label: '✱', action: 'wrap:g', attrs: { type: 'unknown-mark' }, title: 'Unknown mark', shortcut: 'Ctrl+K', group: 'symbols' },
-  { label: '❋', action: 'wrap:g', attrs: { type: 'decoration' }, title: 'Decoration', shortcut: 'Ctrl+D', group: 'symbols' },
-  { label: '☆', action: 'wrap:g', attrs: { type: 'symbol' }, title: 'Symbol', shortcut: 'Ctrl+Y', group: 'symbols' },
+  { label: '\u2731', action: 'wrap:g', attrs: { type: 'unknown-mark' }, title: 'Unknown mark', shortcut: 'Ctrl+K', group: 'symbols' },
+  { label: '\u271B', action: 'wrap:g', attrs: { type: 'decoration' }, title: 'Decoration', shortcut: 'Ctrl+D', group: 'symbols' },
+  { label: '\u2606', action: 'wrap:g', attrs: { type: 'symbol' }, title: 'Symbol', shortcut: 'Ctrl+Y', group: 'symbols' },
+  { label: '\u2020', action: 'wrap:g', attrs: { type: 'cross' }, title: 'Cross symbol', group: 'symbols' },
+  { label: ':', action: 'wrap:g', attrs: { type: 'converter', subtype: 'vertical-dots', quantity: '2' }, title: 'Vertical dots (2)', group: 'symbols' },
+  { label: '\u22EE', action: 'wrap:g', attrs: { type: 'converter', subtype: 'vertical-dots', quantity: '3' }, title: 'Vertical dots (3)', group: 'symbols' },
+  { label: '\u00B7', action: 'wrap:g', attrs: { type: 'converter', subtype: 'numeral-marker' }, title: 'Numeral marker', group: 'symbols' },
 
   // Edit
-  { label: '✕', action: 'unwrap', title: 'Remove annotation', group: 'edit' },
+  { label: '\u2715', action: 'unwrap', title: 'Remove annotation', group: 'edit' },
 ];
 
-const groups = ['markup', 'structure', 'entities', 'symbols', 'edit'] as const;
+const groups = ['markup', 'structure', 'names', 'entities', 'symbols', 'edit'] as const;
 
 const statusLabels: Record<string, string> = {
   ready: 'Ready',
@@ -64,7 +77,7 @@ const statusColors: Record<string, string> = {
   dirty: 'var(--color-warning)',
 };
 
-export function EditorToolbar({ onAction, onSave, onExport, status }: ToolbarProps) {
+export function EditorToolbar({ onAction, onSave, onExport, status, ligaturePending }: ToolbarProps) {
   return (
     <div className="editor-toolbar">
       <div className="toolbar-groups">
@@ -72,19 +85,26 @@ export function EditorToolbar({ onAction, onSave, onExport, status }: ToolbarPro
           const groupBtns = buttons.filter((b) => b.group === group);
           return (
             <div key={group} className="toolbar-group">
-              {groupBtns.map((btn) => (
-                <button
-                  key={btn.action + JSON.stringify(btn.attrs)}
-                  className="toolbar-btn"
-                  title={`${btn.title}${btn.shortcut ? ` (${btn.shortcut})` : ''}`}
-                  onMouseDown={(e) => {
-                    e.preventDefault(); // Prevent losing selection
-                    onAction(btn.action, btn.attrs);
-                  }}
-                >
-                  {btn.label}
-                </button>
-              ))}
+              {groupBtns.map((btn) => {
+                const isLinkPending = btn.action === 'lig-connect' && ligaturePending;
+                return (
+                  <button
+                    key={btn.action + JSON.stringify(btn.attrs)}
+                    className={`toolbar-btn${isLinkPending ? ' toolbar-btn-pending' : ''}`}
+                    title={
+                      isLinkPending
+                        ? 'Select second fragment, then click to finish the join'
+                        : `${btn.title}${btn.shortcut ? ` (${btn.shortcut})` : ''}`
+                    }
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      onAction(btn.action, btn.attrs);
+                    }}
+                  >
+                    {isLinkPending ? 'Link…' : btn.label}
+                  </button>
+                );
+              })}
             </div>
           );
         })}
