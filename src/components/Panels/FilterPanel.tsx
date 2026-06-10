@@ -181,21 +181,24 @@ export function FilterPanel({
       )}
 
       <div className="filter-group">
-        <label htmlFor="period">{t('filters.period')}</label>
+        <label htmlFor="period">{t('filters.period')} (CE)</label>
+        <p className="filter-hint">Gregorian year — from the earliest up to the latest</p>
         <div className="date-range">
           <input
             type="number"
-            placeholder="From"
+            placeholder="From year"
+            aria-label="From year (CE)"
             min="500"
             max="2000"
             value={filters.date_gregorian_int__gte || ''}
             onChange={(e) => handleDateChange('date_gregorian_int__gte', e.target.value)}
             disabled={loading}
           />
-          <span>-</span>
+          <span>–</span>
           <input
             type="number"
-            placeholder="To"
+            placeholder="Up to year"
+            aria-label="Up to year (CE)"
             min="500"
             max="2000"
             value={filters.date_gregorian_int__lte || ''}

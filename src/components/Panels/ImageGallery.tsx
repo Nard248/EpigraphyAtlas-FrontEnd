@@ -49,7 +49,14 @@ export function ImageGallery({ images }: ImageGalleryProps) {
           </div>
         ) : (
           <img
-            src={currentImage.url}
+            src={currentImage.mediumUrl || currentImage.url}
+            srcSet={
+              currentImage.thumbnailUrl && currentImage.mediumUrl
+                ? `${currentImage.thumbnailUrl} 256w, ${currentImage.mediumUrl} 1024w, ${currentImage.url} 4096w`
+                : undefined
+            }
+            sizes="(max-width: 600px) 256px, (max-width: 1200px) 1024px, 100vw"
+            loading="lazy"
             alt={getText(currentImage.caption)}
             onError={handleImageError}
           />
@@ -69,7 +76,8 @@ export function ImageGallery({ images }: ImageGalleryProps) {
               onClick={() => setSelectedIndex(index)}
             >
               <img
-                src={image.url}
+                src={image.thumbnailUrl || image.url}
+                loading="lazy"
                 alt={`Thumbnail ${index + 1}`}
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.display = 'none';

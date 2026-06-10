@@ -1,9 +1,22 @@
 import { useParams, Link } from 'react-router-dom';
 import { Container, PageHeader } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
-import { useInscriptionQuery } from '../hooks/queries';
+import { useInscriptionQuery, useInscriptionsQuery } from '../hooks/queries';
 import { ImageGallery, InscriptionTextTabs } from '../components/Panels';
 import { mapApiDetailToInscription } from '../utils/mappers';
+
+/**
+ * Split the stored Armenian date (e.g. "ՌՃՀԷ-1177") into its numeral letters
+ * and the Armenian-calendar year, so the card can show the year on its own row.
+ */
+function parseArmenianDate(armenian?: string): { letters: string; year: string } | null {
+  const raw = armenian?.trim();
+  if (!raw) return null;
+  const m = raw.match(/^(.*?)[-–—]\s*(\d+)\s*$/);
+  if (m) return { letters: m[1].trim(), year: m[2] };
+  if (/^\d+$/.test(raw)) return { letters: '', year: raw };
+  return { letters: raw, year: '' };
+}
 
 export function InscriptionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -14,6 +27,16 @@ export function InscriptionDetailPage() {
 
   // Map API data to our internal type
   const inscription = apiInscription ? mapApiDetailToInscription(apiInscription) : null;
+
+  // Prev/Next navigation across the whole collection, ordered by xml_id.
+  const { data: listData } = useInscriptionsQuery({ page_size: 500 });
+  const ordered = [...(listData?.results ?? [])].sort((a, b) =>
+    (a.xml_id || '').localeCompare(b.xml_id || '')
+  );
+  const currentIndex = ordered.findIndex((it) => String(it.id) === String(id));
+  const prevItem = currentIndex > 0 ? ordered[currentIndex - 1] : null;
+  const nextItem =
+    currentIndex >= 0 && currentIndex < ordered.length - 1 ? ordered[currentIndex + 1] : null;
 
   if (loading) {
     return (
@@ -86,25 +109,39 @@ export function InscriptionDetailPage() {
           { label: inscription.xmlId },
         ]}
         actions={
-          <Link
-            to="/inscriptions"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 'var(--space-2)',
-              padding: 'var(--space-2) var(--space-4)',
-              backgroundColor: 'var(--color-bg-card)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--color-text)',
-              textDecoration: 'none',
-            }}
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
-            {getText({ en: 'Back', hy: 'Back' })}
-          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+            <PrevNextButton
+              to={prevItem ? `/inscriptions/${prevItem.id}` : null}
+              label={getText({ en: 'Previous', hy: 'Previous' })}
+              title={prevItem?.xml_id}
+              direction="prev"
+            />
+            <Link
+              to="/inscriptions"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+                padding: 'var(--space-2) var(--space-4)',
+                backgroundColor: 'var(--color-bg-card)',
+                border: '1px solid var(--color-border)',
+                borderRadius: 'var(--radius-md)',
+                color: 'var(--color-text)',
+                textDecoration: 'none',
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M19 12H5M12 19l-7-7 7-7" />
+              </svg>
+              {getText({ en: 'Back', hy: 'Back' })}
+            </Link>
+            <PrevNextButton
+              to={nextItem ? `/inscriptions/${nextItem.id}` : null}
+              label={getText({ en: 'Next', hy: 'Next' })}
+              title={nextItem?.xml_id}
+              direction="next"
+            />
+          </div>
         }
       />
 
@@ -228,11 +265,29 @@ export function InscriptionDetailPage() {
                 gap: 'var(--space-3) var(--space-4)',
               }}>
                 <dt style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
-                  {getText({ en: 'Date', hy: 'Date' })}
+                  {getText({ en: 'Date (CE)', hy: 'Date (CE)' })}
                 </dt>
                 <dd style={{ color: 'var(--color-text)' }}>
-                  {inscription.date.displayText || inscription.date.gregorian || '—'}
+                  {inscription.date.gregorian
+                    ? `${inscription.date.gregorian} CE`
+                    : inscription.date.displayText || '—'}
                 </dd>
+
+                {(() => {
+                  const arm = parseArmenianDate(inscription.date.armenian);
+                  if (!arm || (!arm.year && !arm.letters)) return null;
+                  const armText = [arm.letters, arm.year].filter(Boolean).join(' — ');
+                  return (
+                    <>
+                      <dt style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
+                        {getText({ en: 'Armenian Year', hy: 'Armenian Year' })}
+                      </dt>
+                      <dd style={{ color: 'var(--color-text)' }}>
+                        {armText}
+                      </dd>
+                    </>
+                  );
+                })()}
 
                 <dt style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
                   {getText({ en: 'Object Type', hy: 'Object Type' })}
@@ -389,6 +444,65 @@ export function InscriptionDetailPage() {
         </div>
       </Container>
     </div>
+  );
+}
+
+/**
+ * A Prev/Next navigation control. Renders a link when `to` is set, or a
+ * disabled placeholder at the ends of the collection.
+ */
+function PrevNextButton({
+  to,
+  label,
+  title,
+  direction,
+}: {
+  to: string | null;
+  label: string;
+  title?: string;
+  direction: 'prev' | 'next';
+}) {
+  const arrow =
+    direction === 'prev' ? (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    ) : (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+        <path d="M9 18l6-6-6-6" />
+      </svg>
+    );
+
+  const baseStyle = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: 'var(--space-1)',
+    padding: 'var(--space-2) var(--space-3)',
+    backgroundColor: 'var(--color-bg-card)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 'var(--radius-md)',
+    color: 'var(--color-text)',
+    textDecoration: 'none',
+  } as const;
+
+  const content = direction === 'prev' ? (
+    <>{arrow}<span>{label}</span></>
+  ) : (
+    <><span>{label}</span>{arrow}</>
+  );
+
+  if (!to) {
+    return (
+      <span style={{ ...baseStyle, opacity: 0.4, cursor: 'not-allowed' }} aria-disabled="true">
+        {content}
+      </span>
+    );
+  }
+
+  return (
+    <Link to={to} style={baseStyle} title={title}>
+      {content}
+    </Link>
   );
 }
 

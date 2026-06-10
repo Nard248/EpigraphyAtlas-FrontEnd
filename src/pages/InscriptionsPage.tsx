@@ -225,7 +225,7 @@ export function InscriptionsPage() {
               </select>
             </div>
 
-            {/* Date Range */}
+            {/* Date Range (Gregorian CE) */}
             <div style={{ marginBottom: 'var(--space-4)' }}>
               <label style={{
                 display: 'block',
@@ -234,19 +234,32 @@ export function InscriptionsPage() {
                 marginBottom: 'var(--space-1)',
                 color: 'var(--color-text)',
               }}>
-                {getText({ en: 'Date Range', hy: 'Date Range' })}
+                {getText({ en: 'Date Range (CE)', hy: 'Date Range (CE)' })}
               </label>
-              <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
+              <p style={{
+                fontSize: 'var(--text-xs)',
+                color: 'var(--color-text-muted)',
+                margin: '0 0 var(--space-2)',
+              }}>
+                {getText({
+                  en: 'Gregorian year — from the earliest up to the latest',
+                  hy: 'Gregorian year — from the earliest up to the latest',
+                })}
+              </p>
+              <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
                 <input
                   type="number"
-                  placeholder={getText({ en: 'From', hy: 'From' })}
+                  placeholder={getText({ en: 'From year', hy: 'From year' })}
+                  aria-label={getText({ en: 'From year (CE)', hy: 'From year (CE)' })}
                   value={filters.date_gregorian_int__gte || ''}
                   onChange={(e) => handleFilterChange('date_gregorian_int__gte', e.target.value ? parseInt(e.target.value) : undefined)}
                   style={{ width: '50%' }}
                 />
+                <span style={{ color: 'var(--color-text-muted)' }}>–</span>
                 <input
                   type="number"
-                  placeholder={getText({ en: 'To', hy: 'To' })}
+                  placeholder={getText({ en: 'Up to year', hy: 'Up to year' })}
+                  aria-label={getText({ en: 'Up to year (CE)', hy: 'Up to year (CE)' })}
                   value={filters.date_gregorian_int__lte || ''}
                   onChange={(e) => handleFilterChange('date_gregorian_int__lte', e.target.value ? parseInt(e.target.value) : undefined)}
                   style={{ width: '50%' }}

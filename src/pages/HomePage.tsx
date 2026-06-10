@@ -1,13 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useLocalizedText } from '../context/LanguageContext';
 import { Container } from '../components/Layout';
-import { useStatsQuery, useMapMonumentsQuery, useInscriptionsQuery } from '../hooks/queries';
+import { useMapMonumentsQuery, useInscriptionsQuery } from '../hooks/queries';
 import { MapView } from '../components/Map';
 
 export function HomePage() {
   const getText = useLocalizedText();
   const navigate = useNavigate();
-  const { data: stats } = useStatsQuery();
   const { data: inscriptionsData } = useInscriptionsQuery({ page_size: 4 });
   const inscriptions = inscriptionsData?.results ?? [];
   const { data: monumentsData, isLoading: mapLoading, error: mapError } = useMapMonumentsQuery();
@@ -97,82 +96,6 @@ export function HomePage() {
                 <path d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l5.447 2.724A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
               </svg>
             </Link>
-          </div>
-        </Container>
-      </section>
-
-      {/* Stats Section */}
-      <section style={{
-        backgroundColor: 'var(--color-bg-card)',
-        padding: 'var(--space-12) 0',
-        borderBottom: '1px solid var(--color-border)',
-      }}>
-        <Container>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: 'var(--space-8)',
-            textAlign: 'center',
-          }}>
-            <div className="stat-item fade-in-up">
-              <div style={{
-                fontSize: 'var(--text-4xl)',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 'var(--font-bold)',
-                color: 'var(--color-primary)',
-                marginBottom: 'var(--space-2)',
-              }}>
-                {stats?.total_inscriptions || '—'}
-              </div>
-              <div style={{
-                fontSize: 'var(--text-sm)',
-                color: 'var(--color-text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: 'var(--tracking-wider)',
-              }}>
-                {getText({ en: 'Inscriptions', hy: 'Inscriptions' })}
-              </div>
-            </div>
-
-            <div className="stat-item fade-in-up" style={{ animationDelay: '0.1s' }}>
-              <div style={{
-                fontSize: 'var(--text-4xl)',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 'var(--font-bold)',
-                color: 'var(--color-primary)',
-                marginBottom: 'var(--space-2)',
-              }}>
-                {stats?.total_places || '—'}
-              </div>
-              <div style={{
-                fontSize: 'var(--text-sm)',
-                color: 'var(--color-text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: 'var(--tracking-wider)',
-              }}>
-                {getText({ en: 'Historic Sites', hy: 'Historic Sites' })}
-              </div>
-            </div>
-
-            <div className="stat-item fade-in-up" style={{ animationDelay: '0.2s' }}>
-              <div style={{
-                fontSize: 'var(--text-4xl)',
-                fontFamily: 'var(--font-heading)',
-                fontWeight: 'var(--font-bold)',
-                color: 'var(--color-primary)',
-                marginBottom: 'var(--space-2)',
-              }}>
-                {stats?.by_century ? Object.keys(stats.by_century).join(', ') : '—'}
-              </div>
-              <div style={{
-                fontSize: 'var(--text-sm)',
-                color: 'var(--color-text-muted)',
-                textTransform: 'uppercase',
-                letterSpacing: 'var(--tracking-wider)',
-              }}>
-                {getText({ en: 'Year Range', hy: 'Year Range' })}
-              </div>
-            </div>
           </div>
         </Container>
       </section>

@@ -308,6 +308,8 @@ export interface ApiInscriptionImage {
   image: string | null;
   image_url: string;
   image_url_full: string | null;
+  thumbnail_url: string | null;
+  medium_url: string | null;
   description_en: string;
   description_hy: string;
   photographer: string;

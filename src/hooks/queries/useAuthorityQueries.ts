@@ -72,13 +72,14 @@ export function useAuthorityDataQuery() {
   const results = useQueries({
     queries: [
       {
-        queryKey: queryKeys.authority.objectTypes(),
-        queryFn: () => api.getObjectTypes(),
+        // Only types/places that actually occur in the data, for filter dropdowns.
+        queryKey: [...queryKeys.authority.objectTypes(), 'in-use'],
+        queryFn: () => api.getObjectTypes({ inUse: true }),
         staleTime: Infinity,
       },
       {
-        queryKey: queryKeys.authority.inscriptionTypes(),
-        queryFn: () => api.getInscriptionTypes(),
+        queryKey: [...queryKeys.authority.inscriptionTypes(), 'in-use'],
+        queryFn: () => api.getInscriptionTypes({ inUse: true }),
         staleTime: Infinity,
       },
       {
@@ -87,8 +88,8 @@ export function useAuthorityDataQuery() {
         staleTime: Infinity,
       },
       {
-        queryKey: queryKeys.authority.places(),
-        queryFn: () => api.getPlaces(),
+        queryKey: [...queryKeys.authority.places(), 'in-use'],
+        queryFn: () => api.getPlaces({ inUse: true }),
         staleTime: Infinity,
       },
       {

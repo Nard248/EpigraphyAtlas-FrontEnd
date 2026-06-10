@@ -40,11 +40,6 @@ export function Footer() {
               </Link>
             </li>
             <li>
-              <Link to="/indices/places">
-                {getText({ en: 'Places Index', hy: 'Places Index' })}
-              </Link>
-            </li>
-            <li>
               <Link to="/about">
                 {getText({ en: 'About Project', hy: 'About Project' })}
               </Link>
@@ -57,23 +52,8 @@ export function Footer() {
           <h4>{getText({ en: 'Resources', hy: 'Resources' })}</h4>
           <ul>
             <li>
-              <a href="#documentation">
-                {getText({ en: 'Documentation', hy: 'Documentation' })}
-              </a>
-            </li>
-            <li>
-              <a href="#api">
-                {getText({ en: 'API Access', hy: 'API Access' })}
-              </a>
-            </li>
-            <li>
               <a href="https://epidoc.stoa.org/" target="_blank" rel="noopener noreferrer">
                 {getText({ en: 'TEI/EpiDoc', hy: 'TEI/EpiDoc' })}
-              </a>
-            </li>
-            <li>
-              <a href="#download">
-                {getText({ en: 'Download Data', hy: 'Download Data' })}
               </a>
             </li>
           </ul>
@@ -84,34 +64,11 @@ export function Footer() {
           <h4>{getText({ en: 'Contact', hy: 'Contact' })}</h4>
           <ul>
             <li>
-              <a href="mailto:contact@example.edu">contact@example.edu</a>
-            </li>
-            <li>
               <Link to="/about/team">
                 {getText({ en: 'Research Team', hy: 'Research Team' })}
               </Link>
             </li>
-            <li>
-              <a href="#feedback">
-                {getText({ en: 'Feedback', hy: 'Feedback' })}
-              </a>
-            </li>
           </ul>
-        </div>
-      </div>
-
-      {/* Partners/Logos Section */}
-      <div className="footer-partners">
-        <div className="footer-partners-inner">
-          <div className="partner-logo-placeholder">
-            University Logo 1
-          </div>
-          <div className="partner-logo-placeholder">
-            University Logo 2
-          </div>
-          <div className="partner-logo-placeholder">
-            Project Logo
-          </div>
         </div>
       </div>
 
@@ -128,14 +85,6 @@ export function Footer() {
               CC BY-NC-SA 4.0
             </a>
           </p>
-          <div className="footer-legal">
-            <a href="#privacy">
-              {getText({ en: 'Privacy Policy', hy: 'Privacy Policy' })}
-            </a>
-            <a href="#terms">
-              {getText({ en: 'Terms of Use', hy: 'Terms of Use' })}
-            </a>
-          </div>
         </div>
       </div>
     </footer>

@@ -46,7 +46,12 @@ export function InscriptionTextTabs({
 
       <div className="text-tabs-content">
         {activeTab === 'interpretive' && editionInterpretive && (
-          <LineNumberedText text={editionInterpretive} armenian />
+          // Interpretive editions are normalized continuous text, not a
+          // line-by-line transcription — render as flowing prose (the
+          // diplomatic tab keeps per-line numbering).
+          <p className="text-interpretive armenian-text">
+            {editionInterpretive.replace(/\s+/g, ' ').trim()}
+          </p>
         )}
 
         {activeTab === 'diplomatic' && editionDiplomatic && (

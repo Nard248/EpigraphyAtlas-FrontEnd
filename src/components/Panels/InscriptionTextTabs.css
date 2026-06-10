@@ -48,6 +48,17 @@
   border-radius: var(--radius-md);
 }
 
+.text-interpretive {
+  font-size: var(--text-base);
+  line-height: var(--leading-loose);
+  color: var(--color-text);
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--color-bg-alt);
+  border-radius: var(--radius-md);
+  word-break: break-word;
+}
+
 .text-translation p {
   font-size: var(--text-sm);
   line-height: var(--leading-relaxed);

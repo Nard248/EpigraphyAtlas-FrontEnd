@@ -12,6 +12,8 @@ export interface InscriptionDate {
 
 export interface InscriptionImage {
   url: string;
+  thumbnailUrl?: string;
+  mediumUrl?: string;
   caption: BilingualText;
   isDrawing: boolean;
 }

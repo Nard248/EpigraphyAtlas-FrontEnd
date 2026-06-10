@@ -23,6 +23,20 @@ import type {
 import type { BilingualText, Coordinates } from '../types';
 
 /**
+ * Collapse repeated consecutive segments in a comma-joined location string,
+ * e.g. "Katoghike Church, Dadivank, Dadivank" → "Katoghike Church, Dadivank".
+ * The backend already does this for `location_display`; this guards the
+ * client-side joins (and any stale data) so a name never shows twice in a row.
+ */
+export function dedupeLocationDisplay(value: string): string {
+  const out: string[] = [];
+  for (const seg of value.split(',').map((s) => s.trim()).filter(Boolean)) {
+    if (out[out.length - 1] !== seg) out.push(seg);
+  }
+  return out.join(', ');
+}
+
+/**
  * Map API inscription list item to internal Inscription type
  * Note: List items have limited data, so some fields will be empty
  */
@@ -51,7 +65,7 @@ export function mapApiListItemToInscription(item: ApiInscriptionListItem): Inscr
     condition: undefined,
     scripts: [],
     location: {
-      locationDisplay: [item.monument_name, item.place_name].filter(Boolean).join(', '),
+      locationDisplay: dedupeLocationDisplay([item.monument_name, item.place_name].filter(Boolean).join(', ')),
     },
     images: item.thumbnail ? [{ url: item.thumbnail, caption: { en: '', hy: '' }, isDrawing: false }] : [],
     translations: {},
@@ -95,7 +109,7 @@ export function mapApiDetailToInscription(detail: ApiInscriptionDetail): Inscrip
       : undefined,
     coordinatePrecision: determineCoordinatePrecision(detail),
     location: {
-      locationDisplay: detail.location_display || '',
+      locationDisplay: dedupeLocationDisplay(detail.location_display || ''),
       layout: { en: detail.layout_en || '', hy: detail.layout_hy || '' },
     },
     date: {
@@ -214,6 +228,8 @@ export function mapApiImageToInscriptionImage(image: ApiInscriptionImage): Inscr
 
   return {
     url: fullUrl,
+    thumbnailUrl: image.thumbnail_url || undefined,
+    mediumUrl: image.medium_url || undefined,
     caption: {
       en: image.description_en || '',
       hy: image.description_hy || '',

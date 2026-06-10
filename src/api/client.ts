@@ -220,8 +220,8 @@ class EpigraphyAPI {
     return this.fetch('/place-types/');
   }
 
-  async getPlaces(): Promise<PaginatedResponse<ApiPlaceListItem>> {
-    return this.fetch('/places/');
+  async getPlaces(params?: { inUse?: boolean }): Promise<PaginatedResponse<ApiPlaceListItem>> {
+    return this.fetch(`/places/${params?.inUse ? '?in_use=true' : ''}`);
   }
 
   async getPlace(id: number | string): Promise<ApiPlace> {
@@ -260,8 +260,8 @@ class EpigraphyAPI {
 
   // ==================== Authority Data ====================
 
-  async getObjectTypes(): Promise<PaginatedResponse<ApiObjectType>> {
-    return this.fetch('/object-types/');
+  async getObjectTypes(params?: { inUse?: boolean }): Promise<PaginatedResponse<ApiObjectType>> {
+    return this.fetch(`/object-types/${params?.inUse ? '?in_use=true' : ''}`);
   }
 
   async getObjectType(id: number | string): Promise<ApiObjectType> {
@@ -292,8 +292,8 @@ class EpigraphyAPI {
     return this.fetch(`/techniques/${id}/`);
   }
 
-  async getInscriptionTypes(): Promise<PaginatedResponse<ApiInscriptionType>> {
-    return this.fetch('/inscription-types/');
+  async getInscriptionTypes(params?: { inUse?: boolean }): Promise<PaginatedResponse<ApiInscriptionType>> {
+    return this.fetch(`/inscription-types/${params?.inUse ? '?in_use=true' : ''}`);
   }
 
   async getInscriptionType(id: number | string): Promise<ApiInscriptionType> {

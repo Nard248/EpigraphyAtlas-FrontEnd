@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { useLanguage, useLocalizedText } from '../../context/LanguageContext';
+import { useLocalizedText } from '../../context/LanguageContext';
 import '../../styles/components/navbar.css';
 
 interface NavDropdownItem {
@@ -68,7 +68,6 @@ function NavDropdown({ label, items }: NavDropdownProps) {
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { language, setLanguage } = useLanguage();
   const getText = useLocalizedText();
   const location = useLocation();
 
@@ -76,12 +75,6 @@ export function Navbar() {
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
-
-  const indicesItems = [
-    { label: getText({ en: 'Places', hy: 'Places' }), to: '/indices/places' },
-    { label: getText({ en: 'Object Types', hy: 'Object Types' }), to: '/indices/types' },
-    { label: getText({ en: 'Chronology', hy: 'Chronology' }), to: '/indices/dates' },
-  ];
 
   const aboutItems = [
     { label: getText({ en: 'About the Project', hy: 'About the Project' }), to: '/about' },
@@ -140,32 +133,14 @@ export function Navbar() {
             {getText({ en: 'Map', hy: 'Map' })}
           </NavLink>
 
-          <NavDropdown
-            label={getText({ en: 'Indices', hy: 'Indices' })}
-            items={indicesItems}
-          />
+          {/* Indices dropdown hidden for now — routes still exist but are not surfaced */}
 
           <NavDropdown
             label={getText({ en: 'About', hy: 'About' })}
             items={aboutItems}
           />
 
-          <div className="language-switcher">
-            <button
-              className={`lang-btn ${language === 'en' ? 'active' : ''}`}
-              onClick={() => setLanguage('en')}
-              aria-label="Switch to English"
-            >
-              EN
-            </button>
-            <button
-              className={`lang-btn ${language === 'hy' ? 'active' : ''}`}
-              onClick={() => setLanguage('hy')}
-              aria-label="Switch to Armenian"
-            >
-              HY
-            </button>
-          </div>
+          {/* Language switcher hidden for now (site is English-only in this phase) */}
         </div>
       </div>
     </nav>
