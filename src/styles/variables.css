@@ -28,6 +28,13 @@
   --color-accent-100: #f9edc5;
   --color-accent-200: #f3dc9a;
 
+  /* Earth / brown - stone & inscription tones (hero + warm surfaces) */
+  --color-earth: #6b4a2b;
+  --color-earth-light: #a9794f;
+  --color-earth-dark: #3d2817;
+  --color-sand: #d8c4a8;
+  --color-sand-light: #ece1cf;
+
   /* Neutrals - Warm tones for parchment feel */
   --color-bg: #faf9f7;
   --color-bg-alt: #f5f3ef;

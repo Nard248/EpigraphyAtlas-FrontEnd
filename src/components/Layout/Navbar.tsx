@@ -1,70 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useLocalizedText } from '../../context/LanguageContext';
 import '../../styles/components/navbar.css';
-
-interface NavDropdownItem {
-  label: string;
-  to: string;
-}
-
-interface NavDropdownProps {
-  label: string;
-  items: NavDropdownItem[];
-}
-
-function NavDropdown({ label, items }: NavDropdownProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const location = useLocation();
-
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Close dropdown when route changes
-  useEffect(() => {
-    setIsOpen(false);
-  }, [location.pathname]);
-
-  const isActive = items.some(item => location.pathname.startsWith(item.to));
-
-  return (
-    <div className={`nav-dropdown ${isOpen ? 'open' : ''}`} ref={dropdownRef}>
-      <button
-        className={`nav-dropdown-toggle ${isActive ? 'active' : ''}`}
-        onClick={() => setIsOpen(!isOpen)}
-        aria-expanded={isOpen}
-        aria-haspopup="true"
-      >
-        {label}
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M6 9l6 6 6-6" />
-        </svg>
-      </button>
-      <div className="nav-dropdown-menu" role="menu">
-        {items.map((item) => (
-          <Link
-            key={item.to}
-            to={item.to}
-            className={`nav-dropdown-item ${location.pathname === item.to ? 'active' : ''}`}
-            role="menuitem"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -75,12 +12,6 @@ export function Navbar() {
   useEffect(() => {
     setMobileMenuOpen(false);
   }, [location.pathname]);
-
-  const aboutItems = [
-    { label: getText({ en: 'About the Project', hy: 'About the Project' }), to: '/about' },
-    { label: getText({ en: 'Team', hy: 'Team' }), to: '/about/team' },
-    { label: getText({ en: 'Methodology', hy: 'Methodology' }), to: '/about/methodology' },
-  ];
 
   return (
     <nav className="navbar" role="navigation" aria-label="Main navigation">
@@ -135,10 +66,13 @@ export function Navbar() {
 
           {/* Indices dropdown hidden for now — routes still exist but are not surfaced */}
 
-          <NavDropdown
-            label={getText({ en: 'About', hy: 'About' })}
-            items={aboutItems}
-          />
+          {/* About goes straight to the page (dropdown removed for now) */}
+          <NavLink
+            to="/about"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            {getText({ en: 'About', hy: 'About' })}
+          </NavLink>
 
           {/* Language switcher hidden for now (site is English-only in this phase) */}
         </div>

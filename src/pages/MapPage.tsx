@@ -1,42 +1,41 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { MapView } from '../components/Map';
-import { FilterPanel, InscriptionList, InscriptionPanel, MonumentCarousel } from '../components/Panels';
+import type { MapInscriptionPoint } from '../components/Map';
+import { FilterPanel, InscriptionList, InscriptionPanel } from '../components/Panels';
 import {
   useInscriptionsQuery,
   useInscriptionQuery,
-  useMapMonumentsQuery,
   useAuthorityDataQuery,
-  usePlaceHierarchyQuery,
 } from '../hooks/queries';
 import { useFilterState } from '../hooks/useFilterState';
+import { useLocalizedText } from '../context/LanguageContext';
 import '../components/Layout/AppLayout.css';
 
 /**
- * MapPage - Dedicated page for the interactive map view
+ * MapPage — interactive map.
  *
- * Right panel shows either:
- * - MonumentCarousel (when a monument bubble is clicked at low zoom)
- * - InscriptionPanel (when a specific inscription is selected)
- *
- * Filters are bidirectional:
- * - FilterPanel changes affect both the inscription list and map markers
- * - Selecting from the map/list affects the detail panel but NOT the filters
- * - Hierarchy tree can set geographic filters (monument/place/region)
+ * One consistent model:
+ * - The map plots one clustered marker per inscription, positioned at the
+ *   inscription's coordinate (monument fallback is already applied server-side).
+ * - The marker set mirrors the filtered inscription list, so map and list agree.
+ * - `selectedInscriptionId` is the single source of selection truth: the
+ *   highlighted marker and the right-hand detail panel are always the same
+ *   inscription, whether it was chosen on the map or in the list.
  */
 export function MapPage() {
-  // Selection state — either a monument or an individual inscription
+  const getText = useLocalizedText();
   const [selectedInscriptionId, setSelectedInscriptionId] = useState<number | null>(null);
-  const [selectedMonumentId, setSelectedMonumentId] = useState<string | null>(null);
 
-  // Centralized filter state
   const filterState = useFilterState();
 
-  // Data queries
+  // Filtered inscriptions drive BOTH the list and the map markers.
   const {
     data: inscriptionsData,
     isLoading: inscriptionsLoading,
     error: inscriptionsError,
-  } = useInscriptionsQuery(filterState.filters);
+  } = useInscriptionsQuery({ ...filterState.filters, page_size: 500 });
+
+  const inscriptions = useMemo(() => inscriptionsData?.results ?? [], [inscriptionsData]);
 
   const {
     data: selectedInscription,
@@ -44,52 +43,48 @@ export function MapPage() {
     error: inscriptionError,
   } = useInscriptionQuery(selectedInscriptionId);
 
-  const {
-    data: monumentsData,
-    isLoading: mapLoading,
-    error: mapError,
-  } = useMapMonumentsQuery();
   const { data: authorityData, loading: authorityLoading } = useAuthorityDataQuery();
-  const { data: hierarchy, isLoading: hierarchyLoading } = usePlaceHierarchyQuery();
 
-  // Derive the active monument xml_id from the selected inscription (for hierarchy highlighting)
-  const activeMonumentXmlId = useMemo(() => {
-    if (selectedMonumentId) return selectedMonumentId;
-    if (selectedInscription) return selectedInscription.monument_xml_id || null;
-    return filterState.filters.monument__xml_id || null;
-  }, [selectedMonumentId, selectedInscription, filterState.filters.monument__xml_id]);
+  // Build the map points from the filtered inscriptions (skip coordinate-less ones).
+  const points = useMemo<MapInscriptionPoint[]>(() => {
+    const out: MapInscriptionPoint[] = [];
+    for (const ins of inscriptions) {
+      if (ins.latitude == null || ins.longitude == null) continue;
+      const title = getText({ en: ins.title_en, hy: ins.title_hy }) || ins.xml_id;
+      const subtitle = [ins.monument_name, ins.place_name, ins.display_date]
+        .filter(Boolean)
+        .join(' · ');
+      out.push({
+        id: ins.id,
+        xmlId: ins.xml_id,
+        lat: ins.latitude,
+        lng: ins.longitude,
+        title,
+        subtitle: subtitle || undefined,
+      });
+    }
+    return out;
+  }, [inscriptions, getText]);
 
-  // Find the selected monument's properties for the carousel
-  const selectedMonument = useMemo(() => {
-    if (!selectedMonumentId || !monumentsData) return null;
-    const feature = monumentsData.features.find(
-      (f) => f.properties.monument_xml_id === selectedMonumentId
-    );
-    return feature?.properties ?? null;
-  }, [selectedMonumentId, monumentsData]);
+  const hiddenCount = inscriptions.length - points.length;
 
-  // Handlers — selection does NOT change filters (bidirectional principle)
-  const handleSelectFromList = useCallback((id: number) => {
+  // Keep selection consistent with the map: if the selected inscription is
+  // filtered out of the current result set, drop the selection so the panel and
+  // the map highlight never point at something that isn't shown.
+  useEffect(() => {
+    if (selectedInscriptionId == null || inscriptionsLoading) return;
+    if (!inscriptions.some((i) => i.id === selectedInscriptionId)) {
+      setSelectedInscriptionId(null);
+    }
+  }, [inscriptions, inscriptionsLoading, selectedInscriptionId]);
+
+  const handleSelect = useCallback((id: number) => {
     setSelectedInscriptionId(id);
-    setSelectedMonumentId(null);
-  }, []);
-
-  const handleMonumentClick = useCallback((monumentXmlId: string) => {
-    setSelectedMonumentId(monumentXmlId);
-    setSelectedInscriptionId(null);
-  }, []);
-
-  const handleSelectFromCarousel = useCallback((inscriptionId: number) => {
-    setSelectedInscriptionId(inscriptionId);
-    setSelectedMonumentId(null);
   }, []);
 
   const handleClosePanel = useCallback(() => {
     setSelectedInscriptionId(null);
-    setSelectedMonumentId(null);
   }, []);
-
-  const isPanelOpen = selectedInscriptionId !== null || selectedMonumentId !== null;
 
   return (
     <div className="map-page-layout" style={{
@@ -110,19 +105,16 @@ export function MapPage() {
         <FilterPanel
           filters={filterState.filters}
           onFiltersChange={filterState.updateFilters}
-          resultCount={inscriptionsData?.count ?? 0}
+          resultCount={inscriptionsData?.count ?? inscriptions.length}
           objectTypes={authorityData.objectTypes}
           inscriptionTypes={authorityData.inscriptionTypes}
           places={authorityData.places}
-          hierarchy={hierarchy ?? null}
-          hierarchyLoading={hierarchyLoading}
-          activeMonumentXmlId={activeMonumentXmlId}
           loading={authorityLoading}
         />
         <InscriptionList
-          inscriptions={inscriptionsData?.results ?? []}
+          inscriptions={inscriptions}
           selectedId={selectedInscriptionId}
-          onSelect={handleSelectFromList}
+          onSelect={handleSelect}
           loading={inscriptionsLoading}
           error={inscriptionsError?.message ?? null}
         />
@@ -135,17 +127,32 @@ export function MapPage() {
         minWidth: 0,
       }}>
         <MapView
-          monumentData={monumentsData ?? null}
-          selectedInscription={selectedInscription ?? null}
-          selectedMonumentId={selectedMonumentId}
-          onMonumentClick={handleMonumentClick}
-          loading={mapLoading}
-          error={mapError?.message ?? null}
+          points={points}
+          selectedId={selectedInscriptionId}
+          onSelect={handleSelect}
+          loading={inscriptionsLoading}
+          error={inscriptionsError?.message ?? null}
         />
+        {hiddenCount > 0 && (
+          <div style={{
+            position: 'absolute',
+            bottom: '0.75rem',
+            left: '0.75rem',
+            zIndex: 500,
+            background: 'rgba(255,255,255,0.92)',
+            color: 'var(--color-text-muted)',
+            fontSize: '0.75rem',
+            padding: '0.35rem 0.6rem',
+            borderRadius: '6px',
+            boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
+          }}>
+            {hiddenCount} inscription{hiddenCount !== 1 ? 's' : ''} without coordinates not shown on the map
+          </div>
+        )}
       </main>
 
-      {/* Detail panel — shows either carousel or inscription detail */}
-      {isPanelOpen && (
+      {/* Detail panel — the selected inscription (always matches the map highlight) */}
+      {selectedInscriptionId !== null && (
         <aside className="map-detail-panel" style={{
           width: '400px',
           flexShrink: 0,
@@ -153,20 +160,12 @@ export function MapPage() {
           borderLeft: '1px solid var(--color-border)',
           overflow: 'auto',
         }}>
-          {selectedMonument ? (
-            <MonumentCarousel
-              monument={selectedMonument}
-              onSelectInscription={handleSelectFromCarousel}
-              onClose={handleClosePanel}
-            />
-          ) : (
-            <InscriptionPanel
-              inscription={selectedInscription ?? null}
-              loading={inscriptionLoading}
-              error={inscriptionError?.message ?? null}
-              onClose={handleClosePanel}
-            />
-          )}
+          <InscriptionPanel
+            inscription={selectedInscription ?? null}
+            loading={inscriptionLoading}
+            error={inscriptionError?.message ?? null}
+            onClose={handleClosePanel}
+          />
         </aside>
       )}
     </div>

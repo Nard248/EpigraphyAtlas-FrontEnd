@@ -1,21 +1,43 @@
+import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLocalizedText } from '../context/LanguageContext';
 import { Container } from '../components/Layout';
-import { useMapMonumentsQuery, useInscriptionsQuery } from '../hooks/queries';
+import { useInscriptionsQuery } from '../hooks/queries';
 import { MapView } from '../components/Map';
+import type { MapInscriptionPoint } from '../components/Map';
 
 export function HomePage() {
   const getText = useLocalizedText();
   const navigate = useNavigate();
   const { data: inscriptionsData } = useInscriptionsQuery({ page_size: 4 });
   const inscriptions = inscriptionsData?.results ?? [];
-  const { data: monumentsData, isLoading: mapLoading, error: mapError } = useMapMonumentsQuery();
+
+  // All inscriptions (with coordinates) for the map preview.
+  const { data: mapData, isLoading: mapLoading, error: mapError } = useInscriptionsQuery({ page_size: 500 });
+  const mapPoints = useMemo<MapInscriptionPoint[]>(() => {
+    const out: MapInscriptionPoint[] = [];
+    for (const ins of mapData?.results ?? []) {
+      if (ins.latitude == null || ins.longitude == null) continue;
+      out.push({
+        id: ins.id,
+        xmlId: ins.xml_id,
+        lat: ins.latitude,
+        lng: ins.longitude,
+        title: getText({ en: ins.title_en, hy: ins.title_hy }) || ins.xml_id,
+      });
+    }
+    return out;
+  }, [mapData, getText]);
 
   return (
     <div className="home-page">
-      {/* Hero Section */}
+      {/* Hero Section — darkened inscription (ART0002) background with warm earth overlay */}
       <section className="hero" style={{
-        background: 'linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%)',
+        backgroundImage:
+          'linear-gradient(rgba(46, 30, 17, 0.62), rgba(46, 30, 17, 0.78)), url(/images/hero-inscription.jpg)',
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
         color: 'var(--color-text-inverse)',
         padding: 'var(--space-20) 0',
         textAlign: 'center',
@@ -28,6 +50,7 @@ export function HomePage() {
             marginBottom: 'var(--space-4)',
             lineHeight: 'var(--leading-tight)',
             color: '#ffffff',
+            textShadow: '0 2px 12px rgba(0,0,0,0.45)',
           }}>
             {getText({
               en: 'Artsakh Epigraphy Atlas',
@@ -38,9 +61,10 @@ export function HomePage() {
             fontSize: 'var(--text-xl)',
             maxWidth: '700px',
             margin: '0 auto var(--space-8)',
-            opacity: 0.95,
+            opacity: 0.97,
             lineHeight: 'var(--leading-relaxed)',
             color: '#ffffff',
+            textShadow: '0 1px 8px rgba(0,0,0,0.5)',
           }}>
             {getText({
               en: 'Preserving the inscriptions of Armenian cultural heritage in Artsakh through digital documentation and scholarly research.',
@@ -60,12 +84,13 @@ export function HomePage() {
                 alignItems: 'center',
                 gap: 'var(--space-2)',
                 padding: 'var(--space-3) var(--space-6)',
-                backgroundColor: 'var(--color-accent)',
-                color: 'var(--color-primary-dark)',
+                backgroundColor: 'var(--color-sand)',
+                color: 'var(--color-earth-dark)',
                 fontWeight: 'var(--font-semibold)',
                 fontSize: 'var(--text-lg)',
                 borderRadius: 'var(--radius-lg)',
                 textDecoration: 'none',
+                boxShadow: '0 2px 10px rgba(0,0,0,0.25)',
                 transition: 'transform var(--transition-fast), box-shadow var(--transition-fast)',
               }}
             >
@@ -81,12 +106,12 @@ export function HomePage() {
                 alignItems: 'center',
                 gap: 'var(--space-2)',
                 padding: 'var(--space-3) var(--space-6)',
-                backgroundColor: 'transparent',
+                backgroundColor: 'rgba(236, 225, 207, 0.12)',
                 color: 'var(--color-text-inverse)',
                 fontWeight: 'var(--font-semibold)',
                 fontSize: 'var(--text-lg)',
                 borderRadius: 'var(--radius-lg)',
-                border: '2px solid rgba(255,255,255,0.3)',
+                border: '2px solid rgba(236, 225, 207, 0.6)',
                 textDecoration: 'none',
                 transition: 'background-color var(--transition-fast), border-color var(--transition-fast)',
               }}
@@ -126,8 +151,8 @@ export function HomePage() {
               margin: '0 auto',
             }}>
               {getText({
-                en: 'Discover inscriptions across historic sites in Artsakh. Click on any marker to learn more.',
-                hy: 'Discover inscriptions across historic sites in Artsakh. Click on any marker to learn more.',
+                en: 'Click on circles to learn more',
+                hy: 'Click on circles to learn more',
               })}
             </p>
           </div>
@@ -140,11 +165,12 @@ export function HomePage() {
             border: '1px solid var(--color-border)',
           }}>
             <MapView
-              monumentData={monumentsData ?? null}
-              onMonumentClick={() => navigate('/map')}
+              points={mapPoints}
+              onSelect={() => navigate('/map')}
               loading={mapLoading}
               error={mapError?.message ?? null}
               zoom={8}
+              scrollWheelZoom={false}
             />
           </div>
 
@@ -201,8 +227,8 @@ export function HomePage() {
               margin: '0 auto',
             }}>
               {getText({
-                en: 'Explore some of the remarkable inscriptions from monasteries and churches across Artsakh.',
-                hy: 'Explore some of the remarkable inscriptions from monasteries and churches across Artsakh.',
+                en: 'Explore remarkable inscriptions from Artsakh monasteries & churches',
+                hy: 'Explore remarkable inscriptions from Artsakh monasteries & churches',
               })}
             </p>
           </div>

@@ -1,13 +1,9 @@
-import { useEffect, useMemo } from 'react';
-import { MapContainer, TileLayer, useMap, Marker, CircleMarker, Tooltip } from 'react-leaflet';
+import { useEffect, useRef } from 'react';
+import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
-import type {
-  ApiMapMonumentFeatureCollection,
-  ApiMapMonumentFeature,
-  ApiInscriptionDetail,
-} from '../../api';
-import { useLocalizedText } from '../../context/LanguageContext';
+import 'leaflet.markercluster';
 import 'leaflet/dist/leaflet.css';
+import 'leaflet.markercluster/dist/MarkerCluster.css';
 
 // Fix for default marker icons in Leaflet with bundlers
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
@@ -21,239 +17,172 @@ L.Icon.Default.mergeOptions({
   shadowUrl: markerShadow,
 });
 
-// ─── Icon factory ──────────────────────────────────
+// ─── Public point type ─────────────────────────────
+// A single mappable inscription. Position is the inscription's own coordinate
+// (already monument-fallback on the backend); points without coordinates are
+// filtered out before they reach the map.
 
-/** Monument bubble with visible count number */
-const createMonumentBubbleIcon = (count: number, selected = false) => {
-  const size = 28 + Math.min(count * 3, 20);
-  const bg = selected ? '#f59e0b' : '#b45309';
-  const border = selected ? '3px solid #fff' : '2px solid rgba(255,255,255,0.8)';
+export interface MapInscriptionPoint {
+  id: number;
+  xmlId: string;
+  lat: number;
+  lng: number;
+  title: string;       // already localized
+  subtitle?: string;   // monument / place / date, already localized
+}
+
+// ─── Icons ─────────────────────────────────────────
+
+/** A single inscription dot. Amber + larger when it is the active selection. */
+function markerDivIcon(selected: boolean): L.DivIcon {
+  const size = selected ? 24 : 15;
+  const bg = selected ? '#f59e0b' : '#6b4a2b';
   const shadow = selected
-    ? '0 0 0 4px rgba(245,158,11,0.3), 0 2px 8px rgba(0,0,0,0.3)'
-    : '0 2px 8px rgba(0,0,0,0.3)';
+    ? '0 0 0 4px rgba(245,158,11,0.35), 0 2px 6px rgba(0,0,0,0.4)'
+    : '0 1px 4px rgba(0,0,0,0.45)';
   return L.divIcon({
-    className: 'monument-bubble-icon',
-    html: `<div style="
-      width: ${size}px; height: ${size}px;
-      background: ${bg};
-      border: ${border};
-      border-radius: 50%;
-      display: flex; align-items: center; justify-content: center;
-      color: white; font-weight: 700; font-size: ${count > 9 ? 12 : 14}px;
-      box-shadow: ${shadow};
-      cursor: pointer;
-    ">${count}</div>`,
+    className: 'ins-marker-icon',
+    html: `<div style="width:${size}px;height:${size}px;background:${bg};border:2px solid #fff;border-radius:50%;box-shadow:${shadow};"></div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],
   });
-};
-
-// ─── Props ─────────────────────────────────────────
-
-interface MapViewProps {
-  monumentData: ApiMapMonumentFeatureCollection | null;
-  selectedInscription?: ApiInscriptionDetail | null;
-  selectedMonumentId?: string | null;
-  onMonumentClick?: (monumentXmlId: string) => void;
-  loading?: boolean;
-  error?: string | null;
-  center?: [number, number];
-  zoom?: number;
 }
 
-// ─── MapController ─────────────────────────────────
+/** A cluster bubble with the count of inscriptions inside it. */
+function clusterDivIcon(count: number, hasSelected: boolean): L.DivIcon {
+  const size = 30 + Math.min(count * 2, 26);
+  const bg = hasSelected ? '#b45309' : '#6b4a2b';
+  const border = hasSelected ? '3px solid #f59e0b' : '2px solid rgba(255,255,255,0.85)';
+  return L.divIcon({
+    className: 'ins-cluster-icon',
+    html: `<div style="width:${size}px;height:${size}px;background:${bg};border:${border};border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:${count > 99 ? 12 : 14}px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">${count}</div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+}
 
-function MapController({
-  selectedInscriptionLat,
-  selectedInscriptionLng,
-  selectedMonumentId,
-  monumentData,
+// ─── Cluster layer (imperative leaflet.markercluster) ──────────────
+// react-leaflet has no first-class markercluster binding for v5, so we drive
+// the plugin directly against the Leaflet map instance. The cluster group is
+// created once; markers are rebuilt only when `points` change; selection only
+// updates icons / reveals the marker — it never rebuilds the layer.
+
+function InscriptionClusterLayer({
+  points,
+  selectedId,
+  onSelect,
 }: {
-  selectedInscriptionLat: number | null;
-  selectedInscriptionLng: number | null;
-  selectedMonumentId?: string | null;
-  monumentData?: ApiMapMonumentFeatureCollection | null;
+  points: MapInscriptionPoint[];
+  selectedId: number | null;
+  onSelect: (id: number) => void;
 }) {
   const map = useMap();
+  const groupRef = useRef<L.MarkerClusterGroup | null>(null);
+  const markersRef = useRef<Map<number, L.Marker>>(new Map());
+  // Keep the latest selection/callback without rebuilding markers.
+  const selectedIdRef = useRef<number | null>(selectedId);
+  const onSelectRef = useRef(onSelect);
+  selectedIdRef.current = selectedId;
+  onSelectRef.current = onSelect;
 
+  // Create the cluster group once.
   useEffect(() => {
-    if (selectedInscriptionLat != null && selectedInscriptionLng != null) {
-      map.setView(
-        [selectedInscriptionLat, selectedInscriptionLng],
-        Math.max(map.getZoom(), 12),
-        { animate: true }
-      );
-    }
-  }, [selectedInscriptionLat, selectedInscriptionLng, map]);
+    const group = L.markerClusterGroup({
+      maxClusterRadius: 60,            // the default clustering threshold (px)
+      showCoverageOnHover: false,
+      spiderfyOnMaxZoom: true,         // fan out co-located inscriptions
+      zoomToBoundsOnClick: true,       // cluster click → zoom to its bounds
+      iconCreateFunction: (cluster) => {
+        const sel = selectedIdRef.current;
+        const hasSelected =
+          sel != null &&
+          cluster.getAllChildMarkers().some((m) => (m as L.Marker & { _insId?: number })._insId === sel);
+        return clusterDivIcon(cluster.getChildCount(), hasSelected);
+      },
+    });
+    map.addLayer(group);
+    groupRef.current = group;
+    return () => {
+      map.removeLayer(group);
+      groupRef.current = null;
+    };
+  }, [map]);
 
+  // Rebuild markers whenever the point set changes (e.g. filters).
   useEffect(() => {
-    if (selectedMonumentId && monumentData) {
-      const feature = monumentData.features.find(
-        (f) => f.properties.monument_xml_id === selectedMonumentId
-      );
-      if (feature?.geometry) {
-        const [lng, lat] = feature.geometry.coordinates;
-        map.setView([lat, lng], Math.max(map.getZoom(), 10), { animate: true });
-      }
+    const group = groupRef.current;
+    if (!group) return;
+    group.clearLayers();
+    markersRef.current.clear();
+
+    for (const p of points) {
+      const selected = p.id === selectedIdRef.current;
+      const marker = L.marker([p.lat, p.lng], {
+        icon: markerDivIcon(selected),
+      }) as L.Marker & { _insId?: number };
+      marker._insId = p.id;
+      marker.bindTooltip(p.subtitle ? `${p.title}` : p.title, {
+        direction: 'top',
+        offset: [0, -8],
+        opacity: 0.95,
+      });
+      marker.on('click', () => onSelectRef.current(p.id));
+      markersRef.current.set(p.id, marker);
+      group.addLayer(marker);
     }
-  }, [selectedMonumentId, monumentData, map]);
+  }, [points]);
+
+  // Selection: highlight the selected marker, reveal it if hidden in a cluster.
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!group) return;
+
+    // Reset every icon, then mark the selected one.
+    markersRef.current.forEach((m, id) => m.setIcon(markerDivIcon(id === selectedId)));
+    group.refreshClusters();
+
+    if (selectedId == null) return;
+    const marker = markersRef.current.get(selectedId);
+    if (!marker) return;
+
+    // zoomToShowLayer reveals the marker (declustering / spiderfying only as
+    // much as needed) and is a no-op zoom when it is already visible.
+    group.zoomToShowLayer(marker, () => {
+      marker.setIcon(markerDivIcon(true));
+      map.panTo(marker.getLatLng(), { animate: true });
+    });
+  }, [selectedId, map]);
 
   return null;
 }
 
-// ─── Monument Layer ────────────────────────────────
+// ─── Props ─────────────────────────────────────────
 
-type MonumentGroup = {
-  lat: number;
-  lng: number;
-  features: ApiMapMonumentFeature[];
-};
-
-function MonumentLayer({
-  monumentData,
-  selectedMonumentId,
-  onMonumentClick,
-}: {
-  monumentData: ApiMapMonumentFeatureCollection;
-  selectedMonumentId?: string | null;
-  onMonumentClick?: (xmlId: string) => void;
-}) {
-  const getText = useLocalizedText();
-
-  // Group features by exact coordinate so overlapping monuments collapse into
-  // one bubble with a summed inscription count.
-  const groups = useMemo<MonumentGroup[]>(() => {
-    const byCoord = new Map<string, MonumentGroup>();
-    for (const f of monumentData.features) {
-      if (!f.geometry) continue;
-      const [lng, lat] = f.geometry.coordinates;
-      const key = `${lng.toFixed(6)}|${lat.toFixed(6)}`;
-      let group = byCoord.get(key);
-      if (!group) {
-        group = { lat, lng, features: [] };
-        byCoord.set(key, group);
-      }
-      group.features.push(f);
-    }
-    return Array.from(byCoord.values());
-  }, [monumentData]);
-
-  return (
-    <>
-      {groups.map((group) => {
-        const totalCount = group.features.reduce(
-          (sum, f) => sum + f.properties.inscription_count,
-          0
-        );
-        const isSelected = group.features.some(
-          (f) => f.properties.monument_xml_id === selectedMonumentId
-        );
-        const key = group.features.map((f) => f.properties.monument_xml_id).join('|');
-        const primary = group.features[0];
-        const isSingle = group.features.length === 1;
-
-        return (
-          <Marker
-            key={key}
-            position={[group.lat, group.lng]}
-            icon={createMonumentBubbleIcon(totalCount, isSelected)}
-            eventHandlers={{
-              click: () => {
-                // With multiple monuments at the same point, default to the
-                // first; the tooltip lists all of them so the user can still
-                // navigate via the sidebar hierarchy tree.
-                onMonumentClick?.(primary.properties.monument_xml_id);
-              },
-            }}
-          >
-            <Tooltip direction="top" offset={[0, -20]} opacity={0.95}>
-              <div style={{ textAlign: 'center' }}>
-                {isSingle ? (
-                  <>
-                    <strong>
-                      {getText({
-                        en: primary.properties.monument_name_en || '',
-                        hy: primary.properties.monument_name_hy || '',
-                      })}
-                    </strong>
-                    <br />
-                    <span style={{ fontSize: 11, color: '#666' }}>
-                      {primary.properties.place_name_en}
-                      {primary.properties.region_name_en
-                        ? `, ${primary.properties.region_name_en}`
-                        : ''}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <strong>{group.features.length} monuments here</strong>
-                    {group.features.map((f) => (
-                      <div
-                        key={f.properties.monument_xml_id}
-                        style={{ fontSize: 11, color: '#666', marginTop: 4 }}
-                      >
-                        {getText({
-                          en: f.properties.monument_name_en || '',
-                          hy: f.properties.monument_name_hy || '',
-                        })}{' '}
-                        ({f.properties.inscription_count})
-                      </div>
-                    ))}
-                  </>
-                )}
-              </div>
-            </Tooltip>
-          </Marker>
-        );
-      })}
-    </>
-  );
-}
-
-// ─── Selected inscription highlight ring ───────────
-
-function SelectionHighlight({
-  lat,
-  lng,
-  id,
-}: {
-  lat: number | null;
-  lng: number | null;
-  id: number | null;
-}) {
-  if (lat == null || lng == null || id == null) return null;
-  return (
-    <CircleMarker
-      key={`highlight-${id}`}
-      center={[lat, lng]}
-      radius={18}
-      pathOptions={{
-        color: '#f59e0b',
-        weight: 3,
-        fillColor: '#f59e0b',
-        fillOpacity: 0.15,
-        dashArray: '6 4',
-      }}
-    />
-  );
+interface MapViewProps {
+  points: MapInscriptionPoint[];
+  selectedId?: number | null;
+  onSelect?: (id: number) => void;
+  loading?: boolean;
+  error?: string | null;
+  center?: [number, number];
+  zoom?: number;
+  scrollWheelZoom?: boolean;
 }
 
 // ─── Main MapView ──────────────────────────────────
 
 export function MapView({
-  monumentData,
-  selectedInscription,
-  selectedMonumentId,
-  onMonumentClick,
+  points,
+  selectedId = null,
+  onSelect,
   loading = false,
   error = null,
   center = [40.0, 46.7],
   zoom = 9,
+  scrollWheelZoom = true,
 }: MapViewProps) {
-  const selLat = selectedInscription?.latitude ?? null;
-  const selLng = selectedInscription?.longitude ?? null;
-  const selId = selectedInscription?.id ?? null;
+  const handleSelect = onSelect ?? (() => {});
 
   if (error) {
     return (
@@ -307,29 +236,18 @@ export function MapView({
         center={center}
         zoom={zoom}
         style={{ height: '100%', width: '100%' }}
-        scrollWheelZoom={true}
+        scrollWheelZoom={scrollWheelZoom}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 
-        <MapController
-          selectedInscriptionLat={selLat}
-          selectedInscriptionLng={selLng}
-          selectedMonumentId={selectedMonumentId}
-          monumentData={monumentData}
+        <InscriptionClusterLayer
+          points={points}
+          selectedId={selectedId}
+          onSelect={handleSelect}
         />
-
-        {monumentData && (
-          <MonumentLayer
-            monumentData={monumentData}
-            selectedMonumentId={selectedMonumentId}
-            onMonumentClick={onMonumentClick}
-          />
-        )}
-
-        <SelectionHighlight lat={selLat} lng={selLng} id={selId} />
       </MapContainer>
     </div>
   );

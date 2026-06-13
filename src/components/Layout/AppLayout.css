@@ -23,3 +23,27 @@
     flex-direction: column;
   }
 }
+
+/* Map right-hand detail panel: always-visible, wider scrollbar.
+   The default thin auto-hiding bar was very hard to find.
+   NOTE: we deliberately do NOT set the standard `scrollbar-width`/`scrollbar-color`
+   here — in Chromium those override the ::-webkit-scrollbar rules and fall back to
+   a thin overlay bar. Using only the webkit pseudo-elements forces a chunky bar. */
+.map-detail-panel::-webkit-scrollbar {
+  width: 14px;
+}
+
+.map-detail-panel::-webkit-scrollbar-track {
+  background: #f1efea;
+}
+
+.map-detail-panel::-webkit-scrollbar-thumb {
+  background: #b0aaa0;
+  border-radius: 8px;
+  border: 3px solid #f1efea;   /* inset so the thumb reads as a chunky pill */
+  min-height: 48px;
+}
+
+.map-detail-panel::-webkit-scrollbar-thumb:hover {
+  background: #8a8478;
+}

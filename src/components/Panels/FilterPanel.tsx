@@ -6,7 +6,6 @@ import type {
   ApiPlaceHierarchyCountry,
   ApiInscriptionFilters,
 } from '../../api';
-import { HierarchyFilter } from './HierarchyFilter';
 import './FilterPanel.css';
 
 interface FilterPanelProps {
@@ -29,9 +28,6 @@ export function FilterPanel({
   resultCount,
   objectTypes,
   inscriptionTypes,
-  hierarchy,
-  hierarchyLoading = false,
-  activeMonumentXmlId,
   loading = false,
 }: FilterPanelProps) {
   const { t } = useLanguage();
@@ -57,43 +53,6 @@ export function FilterPanel({
 
   const handleReset = () => {
     onFiltersChange({});
-  };
-
-  // Hierarchy filter handlers — set geographic filter and clear conflicting ones
-  const handleSelectMonument = (xmlId: string) => {
-    onFiltersChange({
-      ...filters,
-      monument__xml_id: xmlId,
-      monument__place: undefined,
-      monument__place__region: undefined,
-    });
-  };
-
-  const handleSelectPlace = (placeId: number) => {
-    onFiltersChange({
-      ...filters,
-      monument__place: placeId,
-      monument__xml_id: undefined,
-      monument__place__region: undefined,
-    });
-  };
-
-  const handleSelectRegion = (regionId: number) => {
-    onFiltersChange({
-      ...filters,
-      monument__place__region: regionId,
-      monument__place: undefined,
-      monument__xml_id: undefined,
-    });
-  };
-
-  const handleClearLocation = () => {
-    onFiltersChange({
-      ...filters,
-      monument__xml_id: undefined,
-      monument__place: undefined,
-      monument__place__region: undefined,
-    });
   };
 
   const hasActiveFilters = Object.values(filters).some(
@@ -162,23 +121,7 @@ export function FilterPanel({
         </select>
       </div>
 
-      {/* Hierarchy Tree replaces flat place dropdown */}
-      {hierarchy ? (
-        <HierarchyFilter
-          hierarchy={hierarchy}
-          loading={hierarchyLoading}
-          activeMonumentXmlId={activeMonumentXmlId || filters.monument__xml_id}
-          onSelectMonument={handleSelectMonument}
-          onSelectPlace={handleSelectPlace}
-          onSelectRegion={handleSelectRegion}
-          onClear={handleClearLocation}
-        />
-      ) : (
-        <div className="filter-group">
-          <label>{t('filters.site')}</label>
-          <div className="filter-loading"><span>Loading locations...</span></div>
-        </div>
-      )}
+      {/* LOCATION hierarchy filter hidden for now (see HierarchyFilter usage below). */}
 
       <div className="filter-group">
         <label htmlFor="period">{t('filters.period')} (CE)</label>
