@@ -137,7 +137,6 @@ export function FilterPanel({
             onChange={(e) => handleDateChange('date_gregorian_int__gte', e.target.value)}
             disabled={loading}
           />
-          <span>–</span>
           <input
             type="number"
             placeholder="Up to year"

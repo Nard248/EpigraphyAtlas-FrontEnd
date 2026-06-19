@@ -69,16 +69,18 @@
   }
 }
 
-/* Date range inputs */
+/* Date range inputs — stacked (From year on top, Up to year below) so they
+   never overflow the narrow filter column. */
 .inscriptions-date-row {
   display: flex;
+  flex-direction: column;
   gap: var(--space-2);
-  align-items: center;
+  align-items: stretch;
 }
 
 .inscriptions-date-input {
-  flex: 1;
-  width: auto;
+  width: 100%;
+  min-width: 0;
 }
 
 @media (max-width: 480px) {

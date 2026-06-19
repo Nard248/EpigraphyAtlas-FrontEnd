@@ -274,7 +274,6 @@ export function InscriptionsPage() {
                   value={filters.date_gregorian_int__gte || ''}
                   onChange={(e) => handleFilterChange('date_gregorian_int__gte', e.target.value ? parseInt(e.target.value) : undefined)}
                 />
-                <span style={{ color: 'var(--color-text-muted)' }}>–</span>
                 <input
                   type="number"
                   className="inscriptions-date-input"
