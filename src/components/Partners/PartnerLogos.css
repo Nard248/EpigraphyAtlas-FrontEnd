@@ -1,0 +1,86 @@
+.about-partners {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.75rem 2.5rem;
+  padding: var(--space-2) 0;
+}
+
+.about-partner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.85rem;
+  text-decoration: none;
+  opacity: 0.95;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.about-partner:hover {
+  opacity: 1;
+  transform: translateY(-2px);
+}
+
+/* Full-lockup logos (AUA, EPFL) already include their name in the image */
+.about-partner-img {
+  height: 58px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+/* Institute: emblem-only image paired with a text label */
+.about-partner-emblem {
+  height: 60px;
+  width: auto;
+  object-fit: contain;
+}
+
+.about-partner-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.about-partner-label-top {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--color-text-muted);
+}
+
+.about-partner-label-main {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-text);
+  max-width: 11rem;
+}
+
+/* Phones: shrink logos and tighten the row so all three fit cleanly */
+@media (max-width: 600px) {
+  .about-partners {
+    gap: 1.5rem 2rem;
+  }
+  .about-partner-img {
+    height: 48px;
+  }
+  .about-partner-emblem {
+    height: 50px;
+  }
+  .about-partner-label-main {
+    font-size: 0.85rem;
+    max-width: 10rem;
+  }
+}
+
+@media (max-width: 380px) {
+  .about-partner-img {
+    height: 42px;
+  }
+  .about-partner-emblem {
+    height: 44px;
+  }
+}

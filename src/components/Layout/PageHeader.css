@@ -1,0 +1,30 @@
+/* Page header responsive type + actions.
+   Base values match the previous inline desktop styles exactly. */
+.page-header__title {
+  font-size: var(--text-3xl);
+}
+
+.page-header__subtitle {
+  font-size: var(--text-lg);
+}
+
+@media (max-width: 768px) {
+  .page-header__title {
+    font-size: var(--text-2xl);
+  }
+}
+
+@media (max-width: 480px) {
+  .page-header__title {
+    font-size: var(--text-xl);
+  }
+  .page-header__subtitle {
+    font-size: var(--text-base);
+  }
+  /* Let header actions (Prev/Back/Next, etc.) use the full width and wrap */
+  .page-header__actions {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+}

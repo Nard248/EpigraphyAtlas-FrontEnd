@@ -4,6 +4,15 @@
   padding: 0.5rem;
 }
 
+@media (max-width: 768px) {
+  /* Inside the collapsible map sidebar the flex:1 has nothing to fill against,
+     so give the list a concrete scroll region. */
+  .inscription-list {
+    max-height: 40vh;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
 .inscription-item {
   display: block;
   width: 100%;

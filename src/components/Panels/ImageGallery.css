@@ -90,3 +90,20 @@
   height: 100%;
   object-fit: cover;
 }
+
+@media (max-width: 480px) {
+  /* Show the full inscription (no crop) without letting the image's height
+     drive an oversized width: the box height follows the scaled image. */
+  .gallery-main {
+    aspect-ratio: auto;
+    height: auto;
+    max-height: 70vh;
+  }
+
+  .gallery-main img {
+    width: 100%;
+    height: auto;
+    max-height: 70vh;
+    object-fit: contain;
+  }
+}

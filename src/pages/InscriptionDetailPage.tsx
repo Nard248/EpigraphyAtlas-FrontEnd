@@ -4,6 +4,7 @@ import { useLocalizedText } from '../context/LanguageContext';
 import { useInscriptionQuery, useInscriptionsQuery } from '../hooks/queries';
 import { ImageGallery, InscriptionTextTabs } from '../components/Panels';
 import { mapApiDetailToInscription } from '../utils/mappers';
+import './InscriptionDetailPage.css';
 
 /**
  * Split the stored Armenian date (e.g. "ՌՃՀԷ-1177") into its numeral letters
@@ -109,7 +110,7 @@ export function InscriptionDetailPage() {
           { label: inscription.xmlId },
         ]}
         actions={
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <div className="detail-actions">
             <PrevNextButton
               to={prevItem ? `/inscriptions/${prevItem.id}` : null}
               label={getText({ en: 'Previous', hy: 'Previous' })}
@@ -133,7 +134,7 @@ export function InscriptionDetailPage() {
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M19 12H5M12 19l-7-7 7-7" />
               </svg>
-              {getText({ en: 'Back', hy: 'Back' })}
+              <span className="action-label">{getText({ en: 'Back', hy: 'Back' })}</span>
             </Link>
             <PrevNextButton
               to={nextItem ? `/inscriptions/${nextItem.id}` : null}
@@ -146,12 +147,7 @@ export function InscriptionDetailPage() {
       />
 
       <Container>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(400px, 1fr))',
-          gap: 'var(--space-8)',
-          padding: 'var(--space-8) 0',
-        }}>
+        <div className="detail-grid">
           {/* Left Column: Images + Text */}
           <div>
             {inscription.images.length > 0 ? (
@@ -259,11 +255,7 @@ export function InscriptionDetailPage() {
                 {getText({ en: 'Details', hy: 'Details' })}
               </h3>
 
-              <dl style={{
-                display: 'grid',
-                gridTemplateColumns: '140px 1fr',
-                gap: 'var(--space-3) var(--space-4)',
-              }}>
+              <dl className="detail-meta">
                 <dt style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
                   {getText({ en: 'Date (CE)', hy: 'Date (CE)' })}
                 </dt>
@@ -430,6 +422,7 @@ export function InscriptionDetailPage() {
                       padding: 'var(--space-2) 0',
                       borderBottom: '1px solid var(--color-border)',
                       lineHeight: 'var(--leading-relaxed)',
+                      overflowWrap: 'break-word',
                     }}>
                       {bib.author && <span>{bib.author}. </span>}
                       {bib.title && <em>{bib.title}</em>}
@@ -486,9 +479,9 @@ function PrevNextButton({
   } as const;
 
   const content = direction === 'prev' ? (
-    <>{arrow}<span>{label}</span></>
+    <>{arrow}<span className="action-label">{label}</span></>
   ) : (
-    <><span>{label}</span>{arrow}</>
+    <><span className="action-label">{label}</span>{arrow}</>
   );
 
   if (!to) {

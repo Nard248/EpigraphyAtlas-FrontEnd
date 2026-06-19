@@ -1,0 +1,126 @@
+/* MapPage layout — responsive-sensitive dimensions live here (inline beats
+   @media, so these MUST be classes). Desktop (>768px) is byte-for-byte
+   identical to the original inline values. */
+
+.map-page-layout {
+  display: flex;
+  height: calc(100vh - var(--navbar-height));
+  overflow: hidden;
+}
+
+.map-sidebar {
+  width: 320px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg-card);
+  border-right: 1px solid var(--color-border);
+  overflow: hidden;
+}
+
+/* Sidebar body wraps FilterPanel + InscriptionList. On desktop it simply fills
+   the sidebar column so the list keeps its flex:1 scroll behaviour. */
+.map-sidebar-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.map-main {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+
+.map-detail-panel {
+  width: 400px;
+  flex-shrink: 0;
+  background-color: var(--color-bg-card);
+  border-left: 1px solid var(--color-border);
+  overflow: auto;
+}
+
+/* "N not shown" badge */
+.map-hidden-badge {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 500;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+
+/* Mobile sidebar toggle — only rendered on mobile */
+.map-sidebar-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 44px;
+  padding: 0.6rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text);
+  background: var(--color-bg-card);
+  border: none;
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+
+@media (max-width: 768px) {
+  .map-page-layout {
+    flex-direction: column;
+    height: calc(100dvh - var(--navbar-height-mobile));
+  }
+
+  .map-sidebar {
+    width: 100%;
+    max-height: 45vh;
+    border-right: none;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* Collapsible sidebar body on mobile */
+  .map-sidebar-body {
+    flex: none;
+    min-height: 0;
+    max-height: 0;
+    transition: max-height 0.2s ease;
+  }
+
+  .map-sidebar-body.open {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+
+  .map-main {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .map-detail-panel {
+    position: fixed;
+    top: var(--navbar-height-mobile);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    z-index: 1000;
+    border-left: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .map-hidden-badge {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    font-size: 0.7rem;
+  }
+}

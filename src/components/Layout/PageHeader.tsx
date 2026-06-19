@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Container } from './Container';
+import './PageHeader.css';
 
 interface BreadcrumbItem {
   label: string;
@@ -35,7 +36,9 @@ export function PageHeader({ title, subtitle, breadcrumbs, actions }: PageHeader
             <ol style={{
               display: 'flex',
               alignItems: 'center',
+              flexWrap: 'wrap',
               gap: 'var(--space-2)',
+              rowGap: 'var(--space-1)',
               listStyle: 'none',
               padding: 0,
               margin: 0,
@@ -82,9 +85,8 @@ export function PageHeader({ title, subtitle, breadcrumbs, actions }: PageHeader
           gap: 'var(--space-4)',
         }}>
           <div>
-            <h1 style={{
+            <h1 className="page-header__title" style={{
               fontFamily: 'var(--font-heading)',
-              fontSize: 'var(--text-3xl)',
               fontWeight: 'var(--font-bold)',
               color: 'var(--color-text)',
               marginBottom: subtitle ? 'var(--space-2)' : 0,
@@ -92,8 +94,7 @@ export function PageHeader({ title, subtitle, breadcrumbs, actions }: PageHeader
               {title}
             </h1>
             {subtitle && (
-              <p style={{
-                fontSize: 'var(--text-lg)',
+              <p className="page-header__subtitle" style={{
                 color: 'var(--color-text-muted)',
               }}>
                 {subtitle}
@@ -102,7 +103,7 @@ export function PageHeader({ title, subtitle, breadcrumbs, actions }: PageHeader
           </div>
 
           {actions && (
-            <div style={{
+            <div className="page-header__actions" style={{
               display: 'flex',
               alignItems: 'center',
               gap: 'var(--space-3)',

@@ -2,16 +2,23 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Container, PageHeader } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import { useInscriptionsQuery, useAuthorityDataQuery } from '../hooks/queries';
 import type { ApiInscriptionFilters } from '../api';
+import './InscriptionsPage.css';
 
 type ViewMode = 'cards' | 'table';
 
 export function InscriptionsPage() {
   const getText = useLocalizedText();
+  const isSmallPhone = useMediaQuery('(max-width: 480px)');
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<ApiInscriptionFilters>({});
   const [currentPage, setPage] = useState(1);
+
+  // Force cards view on small phones (table is unwieldy even when swipeable)
+  const effectiveViewMode: ViewMode = isSmallPhone ? 'cards' : viewMode;
 
   const {
     data: inscriptionsData,
@@ -57,11 +64,12 @@ export function InscriptionsPage() {
         actions={
           <div style={{ display: 'flex', gap: 'var(--space-2)' }}>
             <button
+              className="inscriptions-view-toggle"
               onClick={() => setViewMode('cards')}
               style={{
                 padding: 'var(--space-2) var(--space-3)',
-                backgroundColor: viewMode === 'cards' ? 'var(--color-primary)' : 'var(--color-bg-card)',
-                color: viewMode === 'cards' ? 'var(--color-text-inverse)' : 'var(--color-text)',
+                backgroundColor: effectiveViewMode === 'cards' ? 'var(--color-primary)' : 'var(--color-bg-card)',
+                color: effectiveViewMode === 'cards' ? 'var(--color-text-inverse)' : 'var(--color-text)',
                 border: '1px solid var(--color-border)',
                 borderRadius: 'var(--radius-md)',
                 cursor: 'pointer',
@@ -79,11 +87,12 @@ export function InscriptionsPage() {
               </svg>
             </button>
             <button
+              className="inscriptions-view-toggle"
               onClick={() => setViewMode('table')}
               style={{
                 padding: 'var(--space-2) var(--space-3)',
-                backgroundColor: viewMode === 'table' ? 'var(--color-primary)' : 'var(--color-bg-card)',
-                color: viewMode === 'table' ? 'var(--color-text-inverse)' : 'var(--color-text)',
+                backgroundColor: effectiveViewMode === 'table' ? 'var(--color-primary)' : 'var(--color-bg-card)',
+                color: effectiveViewMode === 'table' ? 'var(--color-text-inverse)' : 'var(--color-text)',
                 border: '1px solid var(--color-border)',
                 borderRadius: 'var(--radius-md)',
                 cursor: 'pointer',
@@ -102,21 +111,31 @@ export function InscriptionsPage() {
       />
 
       <Container>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '280px 1fr',
-          gap: 'var(--space-6)',
-          padding: 'var(--space-6) 0',
-        }}>
+        <div className="inscriptions-layout">
           {/* Filters Sidebar */}
-          <aside style={{
-            backgroundColor: 'var(--color-bg-card)',
-            borderRadius: 'var(--radius-lg)',
-            padding: 'var(--space-4)',
-            height: 'fit-content',
-            position: 'sticky',
-            top: 'calc(var(--navbar-height) + var(--space-4))',
-          }}>
+          <aside className="inscriptions-filters">
+            {/* Mobile-only toggle */}
+            <button
+              type="button"
+              className="inscriptions-filters-toggle"
+              onClick={() => setFiltersOpen(open => !open)}
+              aria-expanded={filtersOpen}
+            >
+              <span>{getText({ en: 'Filters', hy: 'Filters' })}</span>
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                style={{ transform: filtersOpen ? 'rotate(180deg)' : 'none', transition: 'transform var(--transition-fast)' }}
+              >
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </button>
+
+            <div className={`inscriptions-filter-body${filtersOpen ? ' is-open' : ''}`}>
             <h3 style={{
               fontFamily: 'var(--font-heading)',
               fontSize: 'var(--text-lg)',
@@ -246,23 +265,23 @@ export function InscriptionsPage() {
                   hy: 'Gregorian year — from the earliest up to the latest',
                 })}
               </p>
-              <div style={{ display: 'flex', gap: 'var(--space-2)', alignItems: 'center' }}>
+              <div className="inscriptions-date-row">
                 <input
                   type="number"
+                  className="inscriptions-date-input"
                   placeholder={getText({ en: 'From year', hy: 'From year' })}
                   aria-label={getText({ en: 'From year (CE)', hy: 'From year (CE)' })}
                   value={filters.date_gregorian_int__gte || ''}
                   onChange={(e) => handleFilterChange('date_gregorian_int__gte', e.target.value ? parseInt(e.target.value) : undefined)}
-                  style={{ width: '50%' }}
                 />
                 <span style={{ color: 'var(--color-text-muted)' }}>–</span>
                 <input
                   type="number"
+                  className="inscriptions-date-input"
                   placeholder={getText({ en: 'Up to year', hy: 'Up to year' })}
                   aria-label={getText({ en: 'Up to year (CE)', hy: 'Up to year (CE)' })}
                   value={filters.date_gregorian_int__lte || ''}
                   onChange={(e) => handleFilterChange('date_gregorian_int__lte', e.target.value ? parseInt(e.target.value) : undefined)}
-                  style={{ width: '50%' }}
                 />
               </div>
             </div>
@@ -283,6 +302,7 @@ export function InscriptionsPage() {
             >
               {getText({ en: 'Reset Filters', hy: 'Reset Filters' })}
             </button>
+            </div>
           </aside>
 
           {/* Main Content */}
@@ -319,12 +339,8 @@ export function InscriptionsPage() {
             )}
 
             {/* Card View */}
-            {!loading && !error && viewMode === 'cards' && (
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                gap: 'var(--space-4)',
-              }}>
+            {!loading && !error && effectiveViewMode === 'cards' && (
+              <div className="inscriptions-cards">
                 {inscriptions.map((inscription) => (
                   <Link
                     key={inscription.id}
@@ -415,13 +431,8 @@ export function InscriptionsPage() {
             )}
 
             {/* Table View */}
-            {!loading && !error && viewMode === 'table' && (
-              <div style={{
-                backgroundColor: 'var(--color-bg-card)',
-                borderRadius: 'var(--radius-lg)',
-                overflow: 'hidden',
-                boxShadow: 'var(--shadow-sm)',
-              }}>
+            {!loading && !error && effectiveViewMode === 'table' && (
+              <div className="inscriptions-table-wrap">
                 <table style={{ width: '100%' }}>
                   <thead>
                     <tr>
@@ -468,6 +479,7 @@ export function InscriptionsPage() {
                 marginTop: 'var(--space-6)',
               }}>
                 <button
+                  className="inscriptions-page-btn"
                   onClick={() => setPage(currentPage - 1)}
                   disabled={currentPage === 1}
                   style={{
@@ -488,6 +500,7 @@ export function InscriptionsPage() {
                   {currentPage} / {totalPages}
                 </span>
                 <button
+                  className="inscriptions-page-btn"
                   onClick={() => setPage(currentPage + 1)}
                   disabled={currentPage === totalPages}
                   style={{

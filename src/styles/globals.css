@@ -29,6 +29,9 @@ html {
 body {
   background-color: var(--color-bg);
   min-height: 100vh;
+  /* Last-line-of-defense against any fixed-px element forcing sideways scroll
+     on small screens. Per-element fixes remove the causes; this hides the symptom. */
+  overflow-x: hidden;
 }
 
 /* ============================================
@@ -37,8 +40,23 @@ body {
 
 #root {
   min-height: 100vh;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
+}
+
+/* Container side gutters (Container applies the .container class). Kept in CSS
+   so phones can use a smaller gutter, helping minmax() grids fit. */
+.container {
+  padding-left: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+@media (max-width: 480px) {
+  .container {
+    padding-left: var(--space-3);
+    padding-right: var(--space-3);
+  }
 }
 
 /* ============================================

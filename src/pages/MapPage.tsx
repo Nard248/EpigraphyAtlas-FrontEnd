@@ -9,7 +9,9 @@ import {
 } from '../hooks/queries';
 import { useFilterState } from '../hooks/useFilterState';
 import { useLocalizedText } from '../context/LanguageContext';
+import { useMediaQuery } from '../hooks/useMediaQuery';
 import '../components/Layout/AppLayout.css';
+import './MapPage.css';
 
 /**
  * MapPage — interactive map.
@@ -25,6 +27,8 @@ import '../components/Layout/AppLayout.css';
 export function MapPage() {
   const getText = useLocalizedText();
   const [selectedInscriptionId, setSelectedInscriptionId] = useState<number | null>(null);
+  const isMobile = useMediaQuery('(max-width: 768px)');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const filterState = useFilterState();
 
@@ -87,45 +91,42 @@ export function MapPage() {
   }, []);
 
   return (
-    <div className="map-page-layout" style={{
-      display: 'flex',
-      height: 'calc(100vh - var(--navbar-height))',
-      overflow: 'hidden',
-    }}>
+    <div className="map-page-layout">
       {/* Sidebar */}
-      <aside className="map-sidebar" style={{
-        width: '320px',
-        flexShrink: 0,
-        display: 'flex',
-        flexDirection: 'column',
-        backgroundColor: 'var(--color-bg-card)',
-        borderRight: '1px solid var(--color-border)',
-        overflow: 'hidden',
-      }}>
-        <FilterPanel
-          filters={filterState.filters}
-          onFiltersChange={filterState.updateFilters}
-          resultCount={inscriptionsData?.count ?? inscriptions.length}
-          objectTypes={authorityData.objectTypes}
-          inscriptionTypes={authorityData.inscriptionTypes}
-          places={authorityData.places}
-          loading={authorityLoading}
-        />
-        <InscriptionList
-          inscriptions={inscriptions}
-          selectedId={selectedInscriptionId}
-          onSelect={handleSelect}
-          loading={inscriptionsLoading}
-          error={inscriptionsError?.message ?? null}
-        />
+      <aside className="map-sidebar">
+        {isMobile && (
+          <button
+            type="button"
+            className="map-sidebar-toggle"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((open) => !open)}
+          >
+            <span>Filters &amp; list</span>
+            <span aria-hidden="true">{sidebarOpen ? '▲' : '▼'}</span>
+          </button>
+        )}
+        <div className={`map-sidebar-body${!isMobile || sidebarOpen ? ' open' : ''}`}>
+          <FilterPanel
+            filters={filterState.filters}
+            onFiltersChange={filterState.updateFilters}
+            resultCount={inscriptionsData?.count ?? inscriptions.length}
+            objectTypes={authorityData.objectTypes}
+            inscriptionTypes={authorityData.inscriptionTypes}
+            places={authorityData.places}
+            loading={authorityLoading}
+          />
+          <InscriptionList
+            inscriptions={inscriptions}
+            selectedId={selectedInscriptionId}
+            onSelect={handleSelect}
+            loading={inscriptionsLoading}
+            error={inscriptionsError?.message ?? null}
+          />
+        </div>
       </aside>
 
       {/* Main map area */}
-      <main className="map-main" style={{
-        flex: 1,
-        position: 'relative',
-        minWidth: 0,
-      }}>
+      <main className="map-main">
         <MapView
           points={points}
           selectedId={selectedInscriptionId}
@@ -134,18 +135,7 @@ export function MapPage() {
           error={inscriptionsError?.message ?? null}
         />
         {hiddenCount > 0 && (
-          <div style={{
-            position: 'absolute',
-            bottom: '0.75rem',
-            left: '0.75rem',
-            zIndex: 500,
-            background: 'rgba(255,255,255,0.92)',
-            color: 'var(--color-text-muted)',
-            fontSize: '0.75rem',
-            padding: '0.35rem 0.6rem',
-            borderRadius: '6px',
-            boxShadow: '0 1px 4px rgba(0,0,0,0.2)',
-          }}>
+          <div className="map-hidden-badge">
             {hiddenCount} inscription{hiddenCount !== 1 ? 's' : ''} without coordinates not shown on the map
           </div>
         )}
@@ -153,13 +143,7 @@ export function MapPage() {
 
       {/* Detail panel — the selected inscription (always matches the map highlight) */}
       {selectedInscriptionId !== null && (
-        <aside className="map-detail-panel" style={{
-          width: '400px',
-          flexShrink: 0,
-          backgroundColor: 'var(--color-bg-card)',
-          borderLeft: '1px solid var(--color-border)',
-          overflow: 'auto',
-        }}>
+        <aside className="map-detail-panel">
           <InscriptionPanel
             inscription={selectedInscription ?? null}
             loading={inscriptionLoading}

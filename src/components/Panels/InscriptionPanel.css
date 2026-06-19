@@ -271,13 +271,13 @@
 }
 
 @media (max-width: 768px) {
+  /* The map detail aside (.map-detail-panel) already goes position:fixed as the
+     full-screen drawer on mobile. Keep the panel itself static and full-size so
+     the two don't double-position. */
   .inscription-panel {
-    position: fixed;
-    top: 0;
-    right: 0;
-    bottom: 0;
+    position: static;
     width: 100%;
-    min-width: unset;
-    z-index: 1000;
+    min-width: 0;
+    height: 100%;
   }
 }

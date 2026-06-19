@@ -1,5 +1,7 @@
 import { Container, PageHeader } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
+import { PartnerLogos } from '../components/Partners/PartnerLogos';
+import '../styles/components/about.css';
 
 export function AboutPage() {
   const getText = useLocalizedText();
@@ -19,13 +21,9 @@ export function AboutPage() {
       />
 
       <Container>
-        <div style={{
-          maxWidth: '800px',
-          margin: '0 auto',
-          padding: 'var(--space-8) 0 var(--space-16)',
-        }}>
+        <div className="about-content">
           {/* Introduction */}
-          <section style={{ marginBottom: 'var(--space-12)' }}>
+          <section className="about-section">
             <h2 style={{
               fontFamily: 'var(--font-heading)',
               fontSize: 'var(--text-2xl)',
@@ -69,7 +67,7 @@ export function AboutPage() {
           </section>
 
           {/* Methodology */}
-          <section style={{ marginBottom: 'var(--space-12)' }}>
+          <section className="about-section">
             <h2 style={{
               fontFamily: 'var(--font-heading)',
               fontSize: 'var(--text-2xl)',
@@ -79,10 +77,9 @@ export function AboutPage() {
             }}>
               {getText({ en: 'Methodology', hy: 'Methodology' })}
             </h2>
-            <div style={{
+            <div className="about-card" style={{
               backgroundColor: 'var(--color-bg-alt)',
               borderRadius: 'var(--radius-xl)',
-              padding: 'var(--space-6)',
               marginBottom: 'var(--space-4)',
             }}>
               <h3 style={{
@@ -110,10 +107,9 @@ export function AboutPage() {
                 })}
               </p>
             </div>
-            <div style={{
+            <div className="about-card" style={{
               backgroundColor: 'var(--color-bg-alt)',
               borderRadius: 'var(--radius-xl)',
-              padding: 'var(--space-6)',
               marginBottom: 'var(--space-4)',
             }}>
               <h3 style={{
@@ -141,10 +137,9 @@ export function AboutPage() {
                 })}
               </p>
             </div>
-            <div style={{
+            <div className="about-card" style={{
               backgroundColor: 'var(--color-bg-alt)',
               borderRadius: 'var(--radius-xl)',
-              padding: 'var(--space-6)',
             }}>
               <h3 style={{
                 fontFamily: 'var(--font-heading)',
@@ -172,7 +167,7 @@ export function AboutPage() {
           </section>
 
           {/* Partners */}
-          <section style={{ marginBottom: 'var(--space-12)' }}>
+          <section className="about-section">
             <h2 style={{
               fontFamily: 'var(--font-heading)',
               fontSize: 'var(--text-2xl)',
@@ -195,37 +190,11 @@ export function AboutPage() {
                 and research organizations dedicated to the study and preservation of Armenian cultural heritage.`,
               })}
             </p>
-            <div style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 'var(--space-4)',
-              justifyContent: 'center',
-            }}>
-              {['University Partner 1', 'University Partner 2', 'Research Institute'].map((partner) => (
-                <div
-                  key={partner}
-                  style={{
-                    width: '150px',
-                    height: '80px',
-                    backgroundColor: 'var(--color-bg-alt)',
-                    borderRadius: 'var(--radius-lg)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontSize: 'var(--text-xs)',
-                    color: 'var(--color-text-muted)',
-                    textAlign: 'center',
-                    padding: 'var(--space-2)',
-                  }}
-                >
-                  {partner}
-                </div>
-              ))}
-            </div>
+            <PartnerLogos />
           </section>
 
           {/* Contact */}
-          <section style={{ marginBottom: 'var(--space-12)' }}>
+          <section className="about-section">
             <h2 style={{
               fontFamily: 'var(--font-heading)',
               fontSize: 'var(--text-2xl)',
@@ -242,43 +211,23 @@ export function AboutPage() {
               marginBottom: 'var(--space-4)',
             }}>
               {getText({
-                en: `We welcome inquiries, feedback, and collaboration proposals.
-                Please reach out to us through the following channels:`,
-                hy: `We welcome inquiries, feedback, and collaboration proposals.
-                Please reach out to us through the following channels:`,
+                en: `We welcome inquiries, feedback, and collaboration proposals. Please reach out at phynas@gmail.com.`,
+                hy: `We welcome inquiries, feedback, and collaboration proposals. Please reach out at phynas@gmail.com.`,
               })}
             </p>
-            <div style={{
+            <div className="about-contact-card" style={{
               backgroundColor: 'var(--color-bg-card)',
               border: '1px solid var(--color-border)',
               borderRadius: 'var(--radius-xl)',
-              padding: 'var(--space-6)',
             }}>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 'var(--space-3)',
-                marginBottom: 'var(--space-3)',
-              }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2">
+              <div className="about-contact-row">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2" style={{ flexShrink: 0 }}>
                   <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
                   <polyline points="22,6 12,13 2,6" />
                 </svg>
-                <a href="mailto:contact@example.edu" style={{ color: 'var(--color-primary)' }}>
-                  contact@example.edu
+                <a href="mailto:phynas@gmail.com" style={{ color: 'var(--color-primary)' }}>
+                  phynas@gmail.com
                 </a>
-              </div>
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 'var(--space-3)',
-              }}>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-primary)" strokeWidth="2">
-                  <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
-                </svg>
-                <span style={{ color: 'var(--color-text-light)' }}>
-                  GitHub Repository (Coming Soon)
-                </span>
               </div>
             </div>
           </section>

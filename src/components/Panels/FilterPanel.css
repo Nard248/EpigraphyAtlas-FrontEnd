@@ -94,11 +94,11 @@
 
 .date-range input {
   flex: 1;
+  min-width: 0;
   padding: 0.5rem;
   font-size: 0.875rem;
   border: 1px solid #e5e7eb;
   border-radius: 6px;
-  width: 80px;
 }
 
 .date-range input:focus {
@@ -160,4 +160,18 @@
   opacity: 0.6;
   cursor: not-allowed;
   background: #f9fafb;
+}
+
+@media (max-width: 480px) {
+  /* 16px font-size stops iOS from zoom-on-focus; roomier tap padding. */
+  .filter-group select,
+  .filter-group input[type="text"],
+  .date-range input {
+    font-size: 16px;
+    padding: 0.6rem 0.75rem;
+  }
+
+  .reset-btn {
+    min-height: 40px;
+  }
 }

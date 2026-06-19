@@ -1,0 +1,134 @@
+/* Outer layout grid: filters sidebar + main content */
+.inscriptions-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: var(--space-6);
+  padding: var(--space-6) 0;
+}
+
+@media (max-width: 768px) {
+  .inscriptions-layout {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+}
+
+/* Filters sidebar */
+.inscriptions-filters {
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  height: fit-content;
+  position: sticky;
+  top: calc(var(--navbar-height) + var(--space-4));
+}
+
+@media (max-width: 768px) {
+  .inscriptions-filters {
+    position: static;
+    top: auto;
+    padding: var(--space-3);
+  }
+}
+
+/* Mobile-only "Filters" toggle button (hidden on desktop) */
+.inscriptions-filters-toggle {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .inscriptions-filters-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-3);
+    background-color: var(--color-bg-card);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: var(--font-medium);
+  }
+}
+
+/* Filter controls body: always visible on desktop, collapsible on mobile */
+.inscriptions-filter-body {
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .inscriptions-filter-body {
+    display: none;
+  }
+  .inscriptions-filter-body.is-open {
+    display: block;
+  }
+}
+
+/* Date range inputs */
+.inscriptions-date-row {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.inscriptions-date-input {
+  flex: 1;
+  width: auto;
+}
+
+@media (max-width: 480px) {
+  .inscriptions-date-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+/* Card grid */
+.inscriptions-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 480px) {
+  .inscriptions-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Table view wrapper: swipeable horizontal scroll instead of clipping */
+.inscriptions-table-wrap {
+  background-color: var(--color-bg-card);
+  border-radius: var(--radius-lg);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 480px) {
+  .inscriptions-table-wrap th,
+  .inscriptions-table-wrap td {
+    padding: var(--space-2);
+  }
+}
+
+/* View-mode toggle buttons */
+@media (max-width: 480px) {
+  .inscriptions-view-toggle {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
+}
+
+/* Pagination buttons: tap targets on small phones */
+@media (max-width: 480px) {
+  .inscriptions-page-btn {
+    min-height: 44px;
+  }
+}

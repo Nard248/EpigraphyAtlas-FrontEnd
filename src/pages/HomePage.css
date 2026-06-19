@@ -1,0 +1,118 @@
+/* HomePage responsive styles.
+   Desktop (>768px) values match the original inline styles exactly. */
+
+/* ── Hero ───────────────────────────────────────── */
+.hero {
+  padding: var(--space-20) 0;
+}
+
+.hero__title {
+  font-size: var(--text-5xl);
+  margin-bottom: var(--space-4);
+}
+
+.hero__subtitle {
+  font-size: var(--text-xl);
+}
+
+/* ── Section titles & card title ────────────────── */
+.home-section-title {
+  font-size: var(--text-3xl);
+}
+
+.card-title {
+  font-size: var(--text-xl);
+}
+
+/* ── Section padding ────────────────────────────── */
+.home-section {
+  padding: var(--space-16) 0;
+}
+
+/* ── Map preview ────────────────────────────────── */
+.home-map-preview {
+  height: 500px;
+}
+
+/* ── Grids ──────────────────────────────────────── */
+.home-featured-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--space-6);
+}
+
+.home-about-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-10);
+  align-items: center;
+}
+
+/* ── Highlights card ────────────────────────────── */
+.home-highlights-card {
+  padding: var(--space-8);
+}
+
+/* ── Tablet / large phone ───────────────────────── */
+@media (max-width: 768px) {
+  .hero {
+    padding: var(--space-12) 0;
+  }
+
+  .hero__title {
+    font-size: var(--text-4xl);
+  }
+
+  .home-section-title {
+    font-size: var(--text-2xl);
+  }
+
+  .home-map-preview {
+    height: 340px;
+  }
+
+  .home-about-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+}
+
+/* ── Phone ──────────────────────────────────────── */
+@media (max-width: 480px) {
+  .hero {
+    padding: var(--space-10) 0;
+  }
+
+  .hero__title {
+    font-size: var(--text-3xl);
+  }
+
+  .hero__subtitle {
+    font-size: var(--text-base);
+  }
+
+  .hero__actions {
+    flex-direction: column;
+  }
+
+  .hero__actions a {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .home-section {
+    padding: var(--space-10) 0;
+  }
+
+  .home-map-preview {
+    height: 280px;
+  }
+
+  .home-featured-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-highlights-card {
+    padding: var(--space-5);
+  }
+}

@@ -30,9 +30,9 @@ export function Container({
               size === '2xl' ? '1536px' : '100%',
     marginLeft: 'auto',
     marginRight: 'auto',
-    paddingLeft: 'var(--space-4)',
-    paddingRight: 'var(--space-4)',
     width: '100%',
+    // Side padding lives in the .container CSS rule (globals.css) so it can
+    // shrink on small phones.
   };
 
   return (

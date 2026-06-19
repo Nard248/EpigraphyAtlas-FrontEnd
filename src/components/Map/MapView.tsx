@@ -168,6 +168,7 @@ interface MapViewProps {
   center?: [number, number];
   zoom?: number;
   scrollWheelZoom?: boolean;
+  interactive?: boolean;
 }
 
 // ─── Main MapView ──────────────────────────────────
@@ -181,6 +182,7 @@ export function MapView({
   center = [40.0, 46.7],
   zoom = 9,
   scrollWheelZoom = true,
+  interactive = true,
 }: MapViewProps) {
   const handleSelect = onSelect ?? (() => {});
 
@@ -237,6 +239,10 @@ export function MapView({
         zoom={zoom}
         style={{ height: '100%', width: '100%' }}
         scrollWheelZoom={scrollWheelZoom}
+        dragging={interactive}
+        touchZoom={interactive}
+        doubleClickZoom={interactive}
+        keyboard={interactive}
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

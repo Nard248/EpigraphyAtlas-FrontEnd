@@ -1,0 +1,50 @@
+/* About page responsive styles */
+
+.about-content {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--space-8) 0 var(--space-16);
+}
+
+.about-section {
+  margin-bottom: var(--space-12);
+}
+
+.about-card {
+  padding: var(--space-6);
+}
+
+.about-contact-card {
+  padding: var(--space-6);
+}
+
+.about-contact-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+/* Let a long email wrap instead of forcing horizontal scroll */
+.about-contact-row {
+  flex-wrap: wrap;
+}
+
+.about-contact-row a {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+
+@media (max-width: 480px) {
+  .about-content {
+    padding: var(--space-6) 0 var(--space-10);
+  }
+
+  .about-section {
+    margin-bottom: var(--space-8);
+  }
+
+  .about-card,
+  .about-contact-card {
+    padding: var(--space-4);
+  }
+}

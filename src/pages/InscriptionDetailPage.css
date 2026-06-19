@@ -1,0 +1,55 @@
+.detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
+}
+
+/* Let grid columns shrink below their content's intrinsic size (the default
+   min-width:auto otherwise lets a wide image blow the 1fr track past the
+   viewport on narrow phones). */
+.detail-grid > * {
+  min-width: 0;
+}
+
+.detail-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.detail-meta {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: var(--space-3) var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+  }
+}
+
+@media (max-width: 480px) {
+  .action-label {
+    display: none;
+  }
+
+  .detail-actions > a,
+  .detail-actions > span {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+
+  .detail-meta {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+
+  .detail-meta dt {
+    margin-top: var(--space-2);
+  }
+}

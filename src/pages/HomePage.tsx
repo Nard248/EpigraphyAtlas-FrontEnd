@@ -5,6 +5,7 @@ import { Container } from '../components/Layout';
 import { useInscriptionsQuery } from '../hooks/queries';
 import { MapView } from '../components/Map';
 import type { MapInscriptionPoint } from '../components/Map';
+import './HomePage.css';
 
 export function HomePage() {
   const getText = useLocalizedText();
@@ -39,15 +40,12 @@ export function HomePage() {
         backgroundPosition: 'center',
         backgroundRepeat: 'no-repeat',
         color: 'var(--color-text-inverse)',
-        padding: 'var(--space-20) 0',
         textAlign: 'center',
       }}>
         <Container>
-          <h1 style={{
+          <h1 className="hero__title" style={{
             fontFamily: 'var(--font-heading)',
-            fontSize: 'var(--text-5xl)',
             fontWeight: 'var(--font-bold)',
-            marginBottom: 'var(--space-4)',
             lineHeight: 'var(--leading-tight)',
             color: '#ffffff',
             textShadow: '0 2px 12px rgba(0,0,0,0.45)',
@@ -57,8 +55,7 @@ export function HomePage() {
               hy: 'Artsakh Epigraphy Atlas',
             })}
           </h1>
-          <p style={{
-            fontSize: 'var(--text-xl)',
+          <p className="hero__subtitle" style={{
             maxWidth: '700px',
             margin: '0 auto var(--space-8)',
             opacity: 0.97,
@@ -71,7 +68,7 @@ export function HomePage() {
               hy: 'Preserving the inscriptions of Armenian cultural heritage in Artsakh through digital documentation and scholarly research.',
             })}
           </p>
-          <div style={{
+          <div className="hero__actions" style={{
             display: 'flex',
             gap: 'var(--space-4)',
             justifyContent: 'center',
@@ -126,8 +123,7 @@ export function HomePage() {
       </section>
 
       {/* Interactive Map Section */}
-      <section style={{
-        padding: 'var(--space-16) 0',
+      <section className="home-section" style={{
         backgroundColor: 'var(--color-bg-alt)',
       }}>
         <Container>
@@ -135,9 +131,8 @@ export function HomePage() {
             textAlign: 'center',
             marginBottom: 'var(--space-8)',
           }}>
-            <h2 style={{
+            <h2 className="home-section-title" style={{
               fontFamily: 'var(--font-heading)',
-              fontSize: 'var(--text-3xl)',
               fontWeight: 'var(--font-bold)',
               color: 'var(--color-text)',
               marginBottom: 'var(--space-3)',
@@ -157,8 +152,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div style={{
-            height: '500px',
+          <div className="home-map-preview" style={{
             borderRadius: 'var(--radius-xl)',
             overflow: 'hidden',
             boxShadow: 'var(--shadow-lg)',
@@ -171,6 +165,7 @@ export function HomePage() {
               error={mapError?.message ?? null}
               zoom={8}
               scrollWheelZoom={false}
+              interactive={false}
             />
           </div>
 
@@ -203,17 +198,14 @@ export function HomePage() {
       </section>
 
       {/* Featured Inscriptions */}
-      <section style={{
-        padding: 'var(--space-16) 0',
-      }}>
+      <section className="home-section">
         <Container>
           <div style={{
             textAlign: 'center',
             marginBottom: 'var(--space-10)',
           }}>
-            <h2 style={{
+            <h2 className="home-section-title" style={{
               fontFamily: 'var(--font-heading)',
-              fontSize: 'var(--text-3xl)',
               fontWeight: 'var(--font-bold)',
               color: 'var(--color-text)',
               marginBottom: 'var(--space-3)',
@@ -233,11 +225,7 @@ export function HomePage() {
             </p>
           </div>
 
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-            gap: 'var(--space-6)',
-          }}>
+          <div className="home-featured-grid">
             {inscriptions.slice(0, 4).map((inscription, index) => (
               <Link
                 key={inscription.id}
@@ -351,21 +339,14 @@ export function HomePage() {
       </section>
 
       {/* About Section Preview */}
-      <section style={{
+      <section className="home-section" style={{
         backgroundColor: 'var(--color-bg-alt)',
-        padding: 'var(--space-16) 0',
       }}>
         <Container>
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-            gap: 'var(--space-10)',
-            alignItems: 'center',
-          }}>
+          <div className="home-about-grid">
             <div>
-              <h2 style={{
+              <h2 className="home-section-title" style={{
                 fontFamily: 'var(--font-heading)',
-                fontSize: 'var(--text-3xl)',
                 fontWeight: 'var(--font-bold)',
                 color: 'var(--color-text)',
                 marginBottom: 'var(--space-4)',
@@ -400,15 +381,13 @@ export function HomePage() {
                 </svg>
               </Link>
             </div>
-            <div style={{
+            <div className="home-highlights-card" style={{
               backgroundColor: 'var(--color-bg-card)',
               borderRadius: 'var(--radius-xl)',
-              padding: 'var(--space-8)',
               boxShadow: 'var(--shadow-md)',
             }}>
-              <h3 style={{
+              <h3 className="card-title" style={{
                 fontFamily: 'var(--font-heading)',
-                fontSize: 'var(--text-xl)',
                 fontWeight: 'var(--font-semibold)',
                 color: 'var(--color-text)',
                 marginBottom: 'var(--space-4)',
