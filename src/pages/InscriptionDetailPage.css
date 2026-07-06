@@ -19,6 +19,17 @@
   flex-wrap: wrap;
 }
 
+/* "Main List" sits apart from Previous/Next, pushed to the far right. */
+.detail-main-list-link {
+  margin-left: var(--space-6);
+}
+
+@media (max-width: 480px) {
+  .detail-main-list-link {
+    margin-left: var(--space-3);
+  }
+}
+
 .detail-meta {
   display: grid;
   grid-template-columns: 140px 1fr;

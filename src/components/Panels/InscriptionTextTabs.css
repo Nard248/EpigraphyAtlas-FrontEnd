@@ -94,6 +94,60 @@
   border-radius: var(--radius-md);
 }
 
+/* ── EpiDoc rendered edition (server-generated HTML) ─────── */
+
+.epidoc-edition-host {
+  padding: var(--space-3);
+  background: var(--color-bg-alt);
+  border-radius: var(--radius-md);
+  overflow-x: auto;
+}
+
+.epidoc-edition {
+  font-family: var(--font-inscription, 'Noto Sans Armenian', 'Noto Serif Armenian', serif);
+  font-size: var(--text-base);
+  line-height: 2.1;
+  color: var(--color-text);
+  padding-left: 2.8em; /* gutter for line numbers */
+}
+
+/* Line number sits in the left gutter at the START of each line (issue 6). */
+.epidoc-edition .epidoc-lb {
+  display: inline-block;
+  width: 1.8em;
+  margin-left: -2.6em;
+  margin-right: 0.8em;
+  text-align: right;
+  font-family: var(--font-mono, monospace);
+  font-size: 0.72em;
+  color: var(--color-text-muted);
+  user-select: none;
+  vertical-align: baseline;
+}
+
+/* Honorific expansions render bold (issue 5b). */
+.epidoc-edition .epidoc-honorific { font-weight: 700; }
+
+/* Editorial expansion ⎣…⎦ and restored text ⎡…⎤ — the half-brackets are part
+   of the rendered text; here we only tint the inserted letters (issue 5a). */
+.epidoc-edition .epidoc-expansion { color: var(--color-text-muted); }
+.epidoc-edition .epidoc-supplied { color: #16a34a; }
+
+/* Named entities. */
+.epidoc-edition .epidoc-persname { background: rgba(59, 130, 246, 0.12); border-radius: 3px; padding: 0 2px; }
+.epidoc-edition .epidoc-placename { background: rgba(16, 185, 129, 0.14); border-radius: 3px; padding: 0 2px; }
+.epidoc-edition .epidoc-rolename { background: rgba(234, 179, 8, 0.12); border-radius: 3px; padding: 0 2px; }
+.epidoc-edition .epidoc-rolename[data-type="honorific"] { font-weight: 700; }
+
+.epidoc-edition .epidoc-num { background: rgba(99, 102, 241, 0.1); border-radius: 3px; padding: 0 2px; }
+.epidoc-edition .epidoc-unclear { text-decoration: underline dotted; text-underline-offset: 3px; }
+.epidoc-edition .epidoc-gap { color: #ef4444; }
+.epidoc-edition .epidoc-glyph { color: #6b7280; }
+.epidoc-edition .epidoc-ligature { letter-spacing: -0.02em; }
+
+.epidoc-edition.epidoc-error,
+.epidoc-edition .epidoc-error { color: var(--color-error, #dc2626); font-style: italic; }
+
 @media (max-width: 480px) {
   .text-tabs-header {
     overflow-x: auto;

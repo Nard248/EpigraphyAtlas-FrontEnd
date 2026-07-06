@@ -112,6 +112,41 @@
   color: #9ca3af;
 }
 
+.filter-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.apply-btn {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: white;
+  background: var(--color-primary, #2563eb);
+  border: 1px solid var(--color-primary, #2563eb);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.apply-btn:hover {
+  filter: brightness(1.1);
+}
+
+.apply-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Unapplied edits pending — draw the eye to Apply. */
+.apply-btn.is-dirty {
+  background: var(--color-accent, #c9a227);
+  border-color: var(--color-accent, #c9a227);
+  box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.25);
+}
+
 .filter-results {
   margin-top: 1rem;
   padding-top: 0.75rem;
@@ -172,7 +207,8 @@
     padding: 0.6rem 0.75rem;
   }
 
-  .reset-btn {
-    min-height: 40px;
+  .reset-btn,
+  .apply-btn {
+    min-height: 44px;
   }
 }

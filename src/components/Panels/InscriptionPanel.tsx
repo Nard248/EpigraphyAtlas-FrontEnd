@@ -90,8 +90,8 @@ export function InscriptionPanel({
 
   const coordinatePrecision = determineCoordinatePrecision(inscription);
   const hasDimensions = inscription.dimensions_h || inscription.dimensions_w || inscription.dimensions_d;
-  const hasText = inscription.edition_interpretive || inscription.edition_diplomatic ||
-    inscription.translation_en || inscription.translation_hy;
+  const hasText = inscription.edition_html || inscription.edition_interpretive ||
+    inscription.edition_diplomatic || inscription.translation_en || inscription.translation_hy;
 
   return (
     <div className="inscription-panel">
@@ -226,6 +226,7 @@ export function InscriptionPanel({
         {/* Text editions & translations */}
         {hasText && (
           <InscriptionTextTabs
+            editionHtml={inscription.edition_html}
             editionDiplomatic={inscription.edition_diplomatic}
             editionInterpretive={inscription.edition_interpretive}
             translationEn={inscription.translation_en}

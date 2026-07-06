@@ -134,6 +134,11 @@ function InscriptionClusterLayer({
   }, [points]);
 
   // Selection: highlight the selected marker, reveal it if hidden in a cluster.
+  // Re-runs when `points` change too, so a selection made before the data
+  // loaded (e.g. a /map?inscription=<id> deep link) is revealed once the
+  // markers exist. `revealedForRef` makes the reveal fire once per selection,
+  // so later point rebuilds (filter changes) don't re-pan the map.
+  const revealedForRef = useRef<number | null>(null);
   useEffect(() => {
     const group = groupRef.current;
     if (!group) return;
@@ -142,17 +147,27 @@ function InscriptionClusterLayer({
     markersRef.current.forEach((m, id) => m.setIcon(markerDivIcon(id === selectedId)));
     group.refreshClusters();
 
-    if (selectedId == null) return;
+    if (selectedId == null) {
+      revealedForRef.current = null;
+      return;
+    }
     const marker = markersRef.current.get(selectedId);
-    if (!marker) return;
+    if (!marker || revealedForRef.current === selectedId) return;
+    revealedForRef.current = selectedId;
 
     // zoomToShowLayer reveals the marker (declustering / spiderfying only as
     // much as needed) and is a no-op zoom when it is already visible.
     group.zoomToShowLayer(marker, () => {
       marker.setIcon(markerDivIcon(true));
       map.panTo(marker.getLatLng(), { animate: true });
+      // Co-located inscriptions (e.g. all of Gandzasar) never decluster by
+      // zoom alone — fan the cluster out so the highlighted dot is visible.
+      const parent = group.getVisibleParent(marker);
+      if (parent && parent !== marker && 'spiderfy' in parent) {
+        (parent as L.MarkerCluster).spiderfy();
+      }
     });
-  }, [selectedId, map]);
+  }, [selectedId, points, map]);
 
   return null;
 }

@@ -194,23 +194,30 @@ export function wrapAbbreviation(expansionText: string, ana?: string) {
   const range = sel.getRangeAt(0);
   if (range.collapsed) return;
 
-  const span = document.createElement('span');
-  span.setAttribute('data-epidoc', 'abbr');
-  if (ana) span.dataset.ana = ana;
-
-  span.appendChild(range.extractContents());
-
-  // Add hidden expansion
-  if (expansionText) {
-    const hidden = document.createElement('span');
-    hidden.setAttribute('data-epidoc', 'expan-hidden');
-    hidden.style.display = 'none';
-    hidden.textContent = expansionText;
-    span.appendChild(hidden);
+  // Build <expan [ana]><abbr>SELECTED</abbr><ex>EXPANSION</ex></expan>.
+  // The expansion (ex) is a visible sibling (shown in brackets via CSS), and
+  // honorific status is carried solely by @ana — never an <emph> wrapper (5b).
+  const expan = document.createElement('span');
+  expan.setAttribute('data-epidoc', 'expan');
+  if (ana) {
+    expan.dataset.ana = ana;
+    expan.dataset.attrs = JSON.stringify({ ana });
   }
 
-  range.insertNode(span);
-  range.setStartAfter(span);
+  const abbr = document.createElement('span');
+  abbr.setAttribute('data-epidoc', 'abbr');
+  abbr.appendChild(range.extractContents());
+  expan.appendChild(abbr);
+
+  if (expansionText) {
+    const ex = document.createElement('span');
+    ex.setAttribute('data-epidoc', 'ex');
+    ex.textContent = expansionText;
+    expan.appendChild(ex);
+  }
+
+  range.insertNode(expan);
+  range.setStartAfter(expan);
   range.collapse(true);
   sel.removeAllRanges();
   sel.addRange(range);

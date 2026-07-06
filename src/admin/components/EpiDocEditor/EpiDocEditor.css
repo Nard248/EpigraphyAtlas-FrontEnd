@@ -252,11 +252,24 @@ span[data-epidoc="hi titulus"] {
   text-decoration-thickness: 2px;
 }
 
-/* Abbreviation (dotted underline) */
-span[data-epidoc="abbr"] {
-  border-bottom: 2px dotted #94a3b8;
+/* Abbreviation / expansion (issue 5a):
+   <abbr> = the marks actually carved on the stone (shown plain);
+   <ex>   = the editorial expansion, shown inline in half-brackets ⎣ ⎦;
+   honorific expansions (@ana=…honorific) are rendered bold. */
+span[data-epidoc="expan"] {
   cursor: help;
 }
+
+span[data-epidoc="expan"][data-ana="urn:armepic:abbrtype:honorific"] {
+  font-weight: 700;
+}
+
+span[data-epidoc="ex"] {
+  color: #64748b;
+}
+
+span[data-epidoc="ex"]::before { content: "\23A3"; color: #94a3b8; } /* ⎣ */
+span[data-epidoc="ex"]::after  { content: "\23A6"; color: #94a3b8; } /* ⎦ */
 
 /* Named entities */
 span[data-epidoc="persName"] {
@@ -275,6 +288,11 @@ span[data-epidoc="roleName"] {
   background: rgba(234, 179, 8, 0.12);
   border-radius: 4px;
   padding: 0 2px;
+}
+
+/* Honorific roles render bold (issue 5a) */
+span[data-epidoc="roleName"][data-type="honorific"] {
+  font-weight: 700;
 }
 
 span[data-epidoc="date"] {
@@ -321,8 +339,9 @@ span[data-epidoc="supplied"] {
   font-style: italic;
 }
 
-span[data-epidoc="supplied"]::before { content: "["; color: #16a34a; font-style: normal; }
-span[data-epidoc="supplied"]::after { content: "]"; color: #16a34a; font-style: normal; }
+/* Restored / supplied text in half-brackets ⎡ ⎤ (issue 5a) */
+span[data-epidoc="supplied"]::before { content: "\23A1"; color: #16a34a; font-style: normal; } /* ⎡ */
+span[data-epidoc="supplied"]::after  { content: "\23A4"; color: #16a34a; font-style: normal; } /* ⎤ */
 
 /* Gap (lacuna) */
 span[data-epidoc="gap"] {

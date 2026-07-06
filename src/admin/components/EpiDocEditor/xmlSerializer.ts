@@ -31,6 +31,10 @@ function walkNode(node: Node): string {
   if (node.nodeType === Node.TEXT_NODE) {
     return escapeXML(node.textContent || '');
   }
+  // Editorial comments are preserved verbatim (issue 4).
+  if (node.nodeType === Node.COMMENT_NODE) {
+    return `<!--${node.textContent || ''}-->`;
+  }
   if (node.nodeType !== Node.ELEMENT_NODE) return '';
 
   const el = node as HTMLElement;
@@ -73,8 +77,14 @@ function walkNode(node: Node): string {
 
     case 'space': {
       const extent = el.getAttribute('data-space-extent') || '1';
+      // Preserve the original @unit if present, defaulting to the EpiDoc-correct
+      // "character" rather than the abbreviated "char" (issue 8).
+      let unit = 'character';
+      try {
+        unit = JSON.parse(el.dataset.attrs || '{}').unit || 'character';
+      } catch { /* keep default */ }
       const extra = getStoredAttrs(el, ['quantity', 'extent', 'unit']);
-      return `<space quantity="${escapeAttr(extent)}" unit="char"${extra}/>`;
+      return `<space quantity="${escapeAttr(extent)}" unit="${escapeAttr(unit)}"${extra}/>`;
     }
 
     // ─── Join (hidden metadata) ──────────────────────
@@ -181,36 +191,24 @@ function walkNode(node: Node): string {
       return `<add${place}${extra}>${childrenXML(el)}</add>`;
     }
 
-    // ─── Abbreviations ──────────────────────────────
-    case 'abbr': {
-      const hiddenSpan = Array.from(el.childNodes).find(
-        (n): n is HTMLElement =>
-          n.nodeType === Node.ELEMENT_NODE &&
-          (n as HTMLElement).getAttribute('data-epidoc') === 'expan-hidden'
-      );
-      const expText = hiddenSpan ? hiddenSpan.textContent || '' : '';
-
-      const visibleChildren = Array.from(el.childNodes)
-        .filter((n) => {
-          if (n.nodeType === Node.ELEMENT_NODE) {
-            return (n as HTMLElement).getAttribute('data-epidoc') !== 'expan-hidden';
-          }
-          return true;
-        })
-        .map(walkNode)
-        .join('');
-
-      if (expText) {
-        const ana = el.dataset.ana ? ` ana="${escapeAttr(el.dataset.ana)}"` : '';
-        const extra = getStoredAttrs(el, ['ana']);
-        return `<expan${ana}${extra}><abbr>${visibleChildren}</abbr><ex>${escapeXML(expText)}</ex></expan>`;
-      }
-      const extra = getStoredAttrs(el);
-      return `<abbr${extra}>${visibleChildren}</abbr>`;
+    // ─── Abbreviations: <expan> wraps ordered <abbr>/<ex> children ──
+    // Each abbr (written marks) and ex (editorial expansion) is its own span,
+    // so any number of them round-trips in order (issue 1).
+    case 'expan': {
+      const ana = el.dataset.ana ? ` ana="${escapeAttr(el.dataset.ana)}"` : '';
+      const extra = getStoredAttrs(el, ['ana']);
+      return `<expan${ana}${extra}>${childrenXML(el)}</expan>`;
     }
 
-    case 'expan-hidden':
-      return '';
+    case 'abbr': {
+      const extra = getStoredAttrs(el);
+      return `<abbr${extra}>${childrenXML(el)}</abbr>`;
+    }
+
+    case 'ex': {
+      const extra = getStoredAttrs(el);
+      return `<ex${extra}>${childrenXML(el)}</ex>`;
+    }
 
     // ─── Choice (orig/reg round-trip) ───────────────
     case 'choice': {

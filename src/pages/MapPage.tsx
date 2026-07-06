@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { MapView } from '../components/Map';
 import type { MapInscriptionPoint } from '../components/Map';
 import { FilterPanel, InscriptionList, InscriptionPanel } from '../components/Panels';
@@ -6,8 +7,10 @@ import {
   useInscriptionsQuery,
   useInscriptionQuery,
   useAuthorityDataQuery,
+  usePlaceHierarchyQuery,
 } from '../hooks/queries';
 import { useFilterState } from '../hooks/useFilterState';
+import { buildMonumentOptions } from '../utils/monumentOptions';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import '../components/Layout/AppLayout.css';
@@ -26,7 +29,33 @@ import './MapPage.css';
  */
 export function MapPage() {
   const getText = useLocalizedText();
-  const [selectedInscriptionId, setSelectedInscriptionId] = useState<number | null>(null);
+
+  // Deep link support: /map?inscription=<id>&lat=..&lng=.. (from "View on Map")
+  // pre-selects the inscription (highlight ring + panel) and centers the map.
+  const [searchParams] = useSearchParams();
+  const [initialFocus] = useState(() => {
+    const idParam = Number(searchParams.get('inscription'));
+    // Both params must be present and non-empty: Number('') and Number(null)
+    // are 0 (finite), so a missing lng would otherwise center the map at
+    // longitude 0. Validate against the Caucasus bounding box too.
+    const latRaw = searchParams.get('lat');
+    const lngRaw = searchParams.get('lng');
+    const lat = Number(latRaw);
+    const lng = Number(lngRaw);
+    const hasValidCenter =
+      latRaw != null && latRaw !== '' &&
+      lngRaw != null && lngRaw !== '' &&
+      Number.isFinite(lat) && Number.isFinite(lng) &&
+      lat >= 38 && lat <= 42 && lng >= 43 && lng <= 48;
+    return {
+      inscriptionId: Number.isInteger(idParam) && idParam > 0 ? idParam : null,
+      center: hasValidCenter ? ([lat, lng] as [number, number]) : null,
+    };
+  });
+
+  const [selectedInscriptionId, setSelectedInscriptionId] = useState<number | null>(
+    initialFocus.inscriptionId
+  );
   const isMobile = useMediaQuery('(max-width: 768px)');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -48,6 +77,10 @@ export function MapPage() {
   } = useInscriptionQuery(selectedInscriptionId);
 
   const { data: authorityData, loading: authorityLoading } = useAuthorityDataQuery();
+
+  // Monuments with inscriptions, for the Location filter dropdown.
+  const { data: hierarchy } = usePlaceHierarchyQuery();
+  const monumentOptions = useMemo(() => buildMonumentOptions(hierarchy), [hierarchy]);
 
   // Build the map points from the filtered inscriptions (skip coordinate-less ones).
   const points = useMemo<MapInscriptionPoint[]>(() => {
@@ -113,6 +146,7 @@ export function MapPage() {
             objectTypes={authorityData.objectTypes}
             inscriptionTypes={authorityData.inscriptionTypes}
             places={authorityData.places}
+            monuments={monumentOptions}
             loading={authorityLoading}
           />
           <InscriptionList
@@ -133,6 +167,8 @@ export function MapPage() {
           onSelect={handleSelect}
           loading={inscriptionsLoading}
           error={inscriptionsError?.message ?? null}
+          center={initialFocus.center ?? undefined}
+          zoom={initialFocus.center ? 14 : undefined}
         />
         {hiddenCount > 0 && (
           <div className="map-hidden-badge">

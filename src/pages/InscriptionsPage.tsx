@@ -1,9 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Container, PageHeader } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { useInscriptionsQuery, useAuthorityDataQuery } from '../hooks/queries';
+import {
+  useInscriptionsQuery,
+  useAuthorityDataQuery,
+  usePlaceHierarchyQuery,
+} from '../hooks/queries';
+import { buildMonumentOptions } from '../utils/monumentOptions';
 import type { ApiInscriptionFilters } from '../api';
 import './InscriptionsPage.css';
 
@@ -14,6 +19,11 @@ export function InscriptionsPage() {
   const isSmallPhone = useMediaQuery('(max-width: 480px)');
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  // Staged filtering: inputs edit `draft`; only "Apply Filters" copies it into
+  // `filters` (which drives the query) — see feedback item 3. Applying or
+  // resetting also returns to page 1, so a narrowed result set can never be
+  // asked for an out-of-range page (which the API answers with a 404).
+  const [draft, setDraft] = useState<ApiInscriptionFilters>({});
   const [filters, setFilters] = useState<ApiInscriptionFilters>({});
   const [currentPage, setPage] = useState(1);
 
@@ -33,8 +43,14 @@ export function InscriptionsPage() {
 
   const { data: authorityData, loading: authorityLoading } = useAuthorityDataQuery();
 
-  const handleFilterChange = (key: keyof ApiInscriptionFilters, value: string | number | undefined) => {
-    setFilters(prev => {
+  // Monuments with inscriptions, for the Location dropdown. The filter param
+  // is monument__xml_id, so options must be monuments (Gandzasar, Dadivank...),
+  // not places — see feedback item 4.
+  const { data: hierarchy } = usePlaceHierarchyQuery();
+  const monumentOptions = useMemo(() => buildMonumentOptions(hierarchy), [hierarchy]);
+
+  const handleDraftChange = (key: keyof ApiInscriptionFilters, value: string | number | undefined) => {
+    setDraft(prev => {
       const newFilters = { ...prev };
       if (value === '' || value === undefined) {
         delete newFilters[key];
@@ -45,9 +61,19 @@ export function InscriptionsPage() {
     });
   };
 
-  const resetFilters = () => {
-    setFilters({});
+  const applyFilters = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    setFilters(draft);
+    setPage(1);
   };
+
+  const resetFilters = () => {
+    setDraft({});
+    setFilters({});
+    setPage(1);
+  };
+
+  const isDirty = JSON.stringify(draft) !== JSON.stringify(filters);
 
   return (
     <div className="inscriptions-page">
@@ -135,7 +161,11 @@ export function InscriptionsPage() {
               </svg>
             </button>
 
-            <div className={`inscriptions-filter-body${filtersOpen ? ' is-open' : ''}`}>
+            <form
+              className={`inscriptions-filter-body${filtersOpen ? ' is-open' : ''}`}
+              onSubmit={applyFilters}
+              noValidate
+            >
             <h3 style={{
               fontFamily: 'var(--font-heading)',
               fontSize: 'var(--text-lg)',
@@ -160,8 +190,8 @@ export function InscriptionsPage() {
               <input
                 type="search"
                 placeholder={getText({ en: 'Search inscriptions...', hy: 'Search inscriptions...' })}
-                value={filters.search || ''}
-                onChange={(e) => handleFilterChange('search', e.target.value || undefined)}
+                value={draft.search || ''}
+                onChange={(e) => handleDraftChange('search', e.target.value || undefined)}
                 style={{ width: '100%' }}
               />
             </div>
@@ -178,8 +208,8 @@ export function InscriptionsPage() {
                 {getText({ en: 'Object Type', hy: 'Object Type' })}
               </label>
               <select
-                value={filters.object_type__xml_id || ''}
-                onChange={(e) => handleFilterChange('object_type__xml_id', e.target.value || undefined)}
+                value={draft.object_type__xml_id || ''}
+                onChange={(e) => handleDraftChange('object_type__xml_id', e.target.value || undefined)}
                 disabled={authorityLoading}
                 style={{ width: '100%' }}
               >
@@ -204,8 +234,8 @@ export function InscriptionsPage() {
                 {getText({ en: 'Inscription Type', hy: 'Inscription Type' })}
               </label>
               <select
-                value={filters.inscription_type__xml_id || ''}
-                onChange={(e) => handleFilterChange('inscription_type__xml_id', e.target.value || undefined)}
+                value={draft.inscription_type__xml_id || ''}
+                onChange={(e) => handleDraftChange('inscription_type__xml_id', e.target.value || undefined)}
                 disabled={authorityLoading}
                 style={{ width: '100%' }}
               >
@@ -218,7 +248,7 @@ export function InscriptionsPage() {
               </select>
             </div>
 
-            {/* Place/Site */}
+            {/* Location (monuments — the API filter is monument__xml_id) */}
             <div style={{ marginBottom: 'var(--space-4)' }}>
               <label style={{
                 display: 'block',
@@ -227,18 +257,20 @@ export function InscriptionsPage() {
                 marginBottom: 'var(--space-1)',
                 color: 'var(--color-text)',
               }}>
-                {getText({ en: 'Site', hy: 'Site' })}
+                {getText({ en: 'Location', hy: 'Location' })}
               </label>
               <select
-                value={filters.monument__xml_id || ''}
-                onChange={(e) => handleFilterChange('monument__xml_id', e.target.value || undefined)}
+                value={draft.monument__xml_id || ''}
+                onChange={(e) => handleDraftChange('monument__xml_id', e.target.value || undefined)}
                 disabled={authorityLoading}
                 style={{ width: '100%' }}
               >
-                <option value="">{getText({ en: 'All Sites', hy: 'All Sites' })}</option>
-                {authorityData.places.map((place) => (
-                  <option key={place.xml_id} value={place.xml_id}>
-                    {place.name_en || place.name_hy}
+                <option value="">{getText({ en: 'All Locations', hy: 'All Locations' })}</option>
+                {monumentOptions.map((monument) => (
+                  <option key={monument.xmlId} value={monument.xmlId}>
+                    {monument.placeName && monument.placeName !== monument.name
+                      ? `${monument.name} (${monument.placeName})`
+                      : monument.name}
                   </option>
                 ))}
               </select>
@@ -271,25 +303,47 @@ export function InscriptionsPage() {
                   className="inscriptions-date-input"
                   placeholder={getText({ en: 'From year', hy: 'From year' })}
                   aria-label={getText({ en: 'From year (CE)', hy: 'From year (CE)' })}
-                  value={filters.date_gregorian_int__gte || ''}
-                  onChange={(e) => handleFilterChange('date_gregorian_int__gte', e.target.value ? parseInt(e.target.value) : undefined)}
+                  value={draft.date_gregorian_int__gte || ''}
+                  onChange={(e) => handleDraftChange('date_gregorian_int__gte', e.target.value ? parseInt(e.target.value) : undefined)}
                 />
                 <input
                   type="number"
                   className="inscriptions-date-input"
                   placeholder={getText({ en: 'Up to year', hy: 'Up to year' })}
                   aria-label={getText({ en: 'Up to year (CE)', hy: 'Up to year (CE)' })}
-                  value={filters.date_gregorian_int__lte || ''}
-                  onChange={(e) => handleFilterChange('date_gregorian_int__lte', e.target.value ? parseInt(e.target.value) : undefined)}
+                  value={draft.date_gregorian_int__lte || ''}
+                  onChange={(e) => handleDraftChange('date_gregorian_int__lte', e.target.value ? parseInt(e.target.value) : undefined)}
                 />
               </div>
             </div>
 
-            {/* Reset Button */}
+            {/* Apply + Reset */}
             <button
+              type="submit"
+              style={{
+                width: '100%',
+                minHeight: '44px',
+                padding: 'var(--space-2) var(--space-4)',
+                marginBottom: 'var(--space-2)',
+                backgroundColor: isDirty ? 'var(--color-accent)' : 'var(--color-primary)',
+                color: 'var(--color-text-inverse)',
+                border: 'none',
+                borderRadius: 'var(--radius-md)',
+                cursor: 'pointer',
+                fontSize: 'var(--text-sm)',
+                fontWeight: 'var(--font-semibold)',
+                boxShadow: isDirty ? '0 0 0 3px rgba(201, 162, 39, 0.25)' : 'none',
+                transition: 'background-color var(--transition-fast), box-shadow var(--transition-fast)',
+              }}
+            >
+              {getText({ en: 'Apply Filters', hy: 'Apply Filters' })}
+            </button>
+            <button
+              type="button"
               onClick={resetFilters}
               style={{
                 width: '100%',
+                minHeight: '44px',
                 padding: 'var(--space-2) var(--space-4)',
                 backgroundColor: 'transparent',
                 color: 'var(--color-text-muted)',
@@ -301,7 +355,7 @@ export function InscriptionsPage() {
             >
               {getText({ en: 'Reset Filters', hy: 'Reset Filters' })}
             </button>
-            </div>
+            </form>
           </aside>
 
           {/* Main Content */}
@@ -368,7 +422,9 @@ export function InscriptionsPage() {
                           style={{
                             width: '100%',
                             height: '100%',
-                            objectFit: 'cover',
+                            // Show the whole inscription, letterboxed on the
+                            // card's gray background — never crop it.
+                            objectFit: 'contain',
                           }}
                         />
                       ) : (
@@ -470,7 +526,7 @@ export function InscriptionsPage() {
             )}
 
             {/* Pagination */}
-            {!loading && totalPages > 1 && (
+            {!loading && !error && totalPages > 1 && (
               <div style={{
                 display: 'flex',
                 justifyContent: 'center',

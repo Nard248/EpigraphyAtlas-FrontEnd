@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { useLanguage, useLocalizedText } from '../../context/LanguageContext';
 import type {
   ApiObjectType,
@@ -6,6 +7,7 @@ import type {
   ApiPlaceHierarchyCountry,
   ApiInscriptionFilters,
 } from '../../api';
+import type { MonumentOption } from '../../utils/monumentOptions';
 import './FilterPanel.css';
 
 interface FilterPanelProps {
@@ -15,11 +17,27 @@ interface FilterPanelProps {
   objectTypes: ApiObjectType[];
   inscriptionTypes: ApiInscriptionType[];
   places: ApiPlaceListItem[];
+  /** Monuments (with inscriptions) for the Location dropdown. */
+  monuments?: MonumentOption[];
   hierarchy?: ApiPlaceHierarchyCountry[] | null;
   hierarchyLoading?: boolean;
   /** The currently selected inscription's monument xml_id — for highlighting in the tree */
   activeMonumentXmlId?: string | null;
   loading?: boolean;
+}
+
+/** Drop empty values so "no selection" never reaches the query string. */
+function cleanFilters(filters: ApiInscriptionFilters): ApiInscriptionFilters {
+  const cleaned: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(filters)) {
+    if (value === undefined || value === null || value === '') continue;
+    cleaned[key] = value;
+  }
+  return cleaned as ApiInscriptionFilters;
+}
+
+function countActive(filters: ApiInscriptionFilters): number {
+  return Object.values(filters).filter((v) => v !== undefined && v !== null && v !== '').length;
 }
 
 export function FilterPanel({
@@ -28,57 +46,65 @@ export function FilterPanel({
   resultCount,
   objectTypes,
   inscriptionTypes,
+  monuments = [],
   loading = false,
 }: FilterPanelProps) {
   const { t } = useLanguage();
   const getText = useLocalizedText();
 
-  const handleFilterChange = (
+  // Filters are STAGED: edits collect in `draft` and only reach the query
+  // when the user presses Apply (or Enter). This makes filtering an explicit,
+  // predictable action — see feedback item 3 ("does not follow through").
+  const [draft, setDraft] = useState<ApiInscriptionFilters>(filters);
+
+  // If the applied filters change from outside (e.g. a reset elsewhere),
+  // resync the draft so the inputs never show stale values.
+  useEffect(() => {
+    setDraft(filters);
+  }, [filters]);
+
+  const handleDraftChange = (
     key: keyof ApiInscriptionFilters,
     value: string | number | undefined
   ) => {
-    onFiltersChange({
-      ...filters,
+    setDraft((prev) => ({
+      ...prev,
       [key]: value || undefined,
-    });
+    }));
   };
 
   const handleDateChange = (key: 'date_gregorian_int__gte' | 'date_gregorian_int__lte', value: string) => {
     const numValue = value ? parseInt(value, 10) : undefined;
-    onFiltersChange({
-      ...filters,
-      [key]: numValue,
-    });
+    setDraft((prev) => ({
+      ...prev,
+      [key]: Number.isNaN(numValue) ? undefined : numValue,
+    }));
+  };
+
+  const handleApply = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    onFiltersChange(cleanFilters(draft));
   };
 
   const handleReset = () => {
+    setDraft({});
     onFiltersChange({});
   };
 
-  const hasActiveFilters = Object.values(filters).some(
-    (v) => v !== undefined && v !== null && v !== ''
-  );
-
-  const activeFilterCount = Object.values(filters).filter(
-    (v) => v !== undefined && v !== null && v !== ''
-  ).length;
+  const appliedCount = countActive(filters);
+  const hasAnything = appliedCount > 0 || countActive(draft) > 0;
+  const isDirty =
+    JSON.stringify(cleanFilters(draft)) !== JSON.stringify(cleanFilters(filters));
 
   return (
-    <div className="filter-panel">
+    <form className="filter-panel" onSubmit={handleApply} noValidate>
       <div className="filter-header">
         <h2>
           {t('filters.title')}
-          {activeFilterCount > 0 && (
-            <span className="filter-badge">{activeFilterCount}</span>
+          {appliedCount > 0 && (
+            <span className="filter-badge">{appliedCount}</span>
           )}
         </h2>
-        <button
-          className="reset-btn"
-          onClick={handleReset}
-          disabled={!hasActiveFilters}
-        >
-          {t('filters.reset')}
-        </button>
       </div>
 
       {loading && (
@@ -91,8 +117,8 @@ export function FilterPanel({
         <label htmlFor="objectType">{t('filters.objectType')}</label>
         <select
           id="objectType"
-          value={filters.object_type__xml_id || ''}
-          onChange={(e) => handleFilterChange('object_type__xml_id', e.target.value)}
+          value={draft.object_type__xml_id || ''}
+          onChange={(e) => handleDraftChange('object_type__xml_id', e.target.value)}
           disabled={loading}
         >
           <option value="">{t('filters.allTypes')}</option>
@@ -108,8 +134,8 @@ export function FilterPanel({
         <label htmlFor="inscriptionType">{t('filters.inscriptionType')}</label>
         <select
           id="inscriptionType"
-          value={filters.inscription_type__xml_id || ''}
-          onChange={(e) => handleFilterChange('inscription_type__xml_id', e.target.value)}
+          value={draft.inscription_type__xml_id || ''}
+          onChange={(e) => handleDraftChange('inscription_type__xml_id', e.target.value)}
           disabled={loading}
         >
           <option value="">{t('filters.allTypes')}</option>
@@ -121,7 +147,28 @@ export function FilterPanel({
         </select>
       </div>
 
-      {/* LOCATION hierarchy filter hidden for now (see HierarchyFilter usage below). */}
+      {monuments.length > 0 && (
+        <div className="filter-group">
+          <label htmlFor="monument">
+            {getText({ en: 'Location', hy: 'Location' })}
+          </label>
+          <select
+            id="monument"
+            value={draft.monument__xml_id || ''}
+            onChange={(e) => handleDraftChange('monument__xml_id', e.target.value)}
+            disabled={loading}
+          >
+            <option value="">{getText({ en: 'All Locations', hy: 'All Locations' })}</option>
+            {monuments.map((monument) => (
+              <option key={monument.xmlId} value={monument.xmlId}>
+                {monument.placeName && monument.placeName !== monument.name
+                  ? `${monument.name} (${monument.placeName})`
+                  : monument.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="filter-group">
         <label htmlFor="period">{t('filters.period')} (CE)</label>
@@ -133,7 +180,7 @@ export function FilterPanel({
             aria-label="From year (CE)"
             min="500"
             max="2000"
-            value={filters.date_gregorian_int__gte || ''}
+            value={draft.date_gregorian_int__gte || ''}
             onChange={(e) => handleDateChange('date_gregorian_int__gte', e.target.value)}
             disabled={loading}
           />
@@ -143,7 +190,7 @@ export function FilterPanel({
             aria-label="Up to year (CE)"
             min="500"
             max="2000"
-            value={filters.date_gregorian_int__lte || ''}
+            value={draft.date_gregorian_int__lte || ''}
             onChange={(e) => handleDateChange('date_gregorian_int__lte', e.target.value)}
             disabled={loading}
           />
@@ -156,10 +203,28 @@ export function FilterPanel({
           type="text"
           id="search"
           placeholder={t('filters.searchPlaceholder') || 'Search inscriptions...'}
-          value={filters.search || ''}
-          onChange={(e) => handleFilterChange('search', e.target.value)}
+          value={draft.search || ''}
+          onChange={(e) => handleDraftChange('search', e.target.value)}
           disabled={loading}
         />
+      </div>
+
+      <div className="filter-actions">
+        <button
+          type="submit"
+          className={`apply-btn${isDirty ? ' is-dirty' : ''}`}
+          disabled={loading}
+        >
+          {getText({ en: 'Apply Filters', hy: 'Apply Filters' })}
+        </button>
+        <button
+          type="button"
+          className="reset-btn"
+          onClick={handleReset}
+          disabled={!hasAnything}
+        >
+          {t('filters.reset')}
+        </button>
       </div>
 
       <div className="filter-results">
@@ -167,6 +232,6 @@ export function FilterPanel({
           {t('filters.results')}: <strong>{resultCount}</strong>
         </span>
       </div>
-    </div>
+    </form>
   );
 }

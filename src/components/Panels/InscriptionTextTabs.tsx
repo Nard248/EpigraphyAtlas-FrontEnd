@@ -3,9 +3,11 @@ import { useLanguage } from '../../context/LanguageContext';
 import { LineNumberedText } from './LineNumberedText';
 import './InscriptionTextTabs.css';
 
-type TabId = 'interpretive' | 'diplomatic' | 'translation';
+type TabId = 'edition' | 'interpretive' | 'diplomatic' | 'translation';
 
 interface InscriptionTextTabsProps {
+  /** Server-rendered EpiDoc HTML (the preferred, fully-marked-up edition view). */
+  editionHtml?: string;
   editionDiplomatic?: string;
   editionInterpretive?: string;
   translationEn?: string;
@@ -13,6 +15,7 @@ interface InscriptionTextTabsProps {
 }
 
 export function InscriptionTextTabs({
+  editionHtml,
   editionDiplomatic,
   editionInterpretive,
   translationEn,
@@ -20,13 +23,21 @@ export function InscriptionTextTabs({
 }: InscriptionTextTabsProps) {
   const { language } = useLanguage();
 
-  // Determine available tabs
+  // Determine available tabs. The server-rendered EpiDoc edition leads when present.
   const tabs: { id: TabId; label: string }[] = [];
+  if (editionHtml) tabs.push({ id: 'edition', label: 'Edition' });
   if (editionInterpretive) tabs.push({ id: 'interpretive', label: 'Interpretive' });
   if (editionDiplomatic) tabs.push({ id: 'diplomatic', label: 'Diplomatic' });
   if (translationEn || translationHy) tabs.push({ id: 'translation', label: 'Translation' });
 
-  const [activeTab, setActiveTab] = useState<TabId>(tabs[0]?.id ?? 'interpretive');
+  // Derive the active tab during render so it stays valid when the available
+  // set changes (Prev/Next navigation or switching the selected inscription) —
+  // no effect, no stale/blank tab body.
+  const [selectedTab, setSelectedTab] = useState<TabId | null>(null);
+  const activeTab: TabId =
+    selectedTab && tabs.some((t) => t.id === selectedTab)
+      ? selectedTab
+      : tabs[0]?.id ?? 'edition';
 
   if (tabs.length === 0) return null;
 
@@ -37,7 +48,7 @@ export function InscriptionTextTabs({
           <button
             key={tab.id}
             className={`text-tab ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => setSelectedTab(tab.id)}
           >
             {tab.label}
           </button>
@@ -45,6 +56,16 @@ export function InscriptionTextTabs({
       </div>
 
       <div className="text-tabs-content">
+        {activeTab === 'edition' && editionHtml && (
+          // edition_html is produced server-side by the TEI renderer, which
+          // HTML-escapes every text node and emits only epidoc-* spans — it is
+          // not user-authored HTML.
+          <div
+            className="epidoc-edition-host armenian-text"
+            dangerouslySetInnerHTML={{ __html: editionHtml }}
+          />
+        )}
+
         {activeTab === 'interpretive' && editionInterpretive && (
           // Interpretive editions are normalized continuous text, not a
           // line-by-line transcription — render as flowing prose (the

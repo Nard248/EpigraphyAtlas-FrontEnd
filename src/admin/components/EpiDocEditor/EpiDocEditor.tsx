@@ -13,6 +13,7 @@ import {
   nextXmlIdNumber,
 } from './editorActions';
 import { parseXMLFragmentToDOM } from './xmlParser';
+import { buildRoleNameXml } from './fragments';
 import { PlacePickerDialog } from './PlacePickerDialog';
 
 const escXml = (s: string) =>
@@ -169,13 +170,15 @@ export function EpiDocEditor({
   const handleKeyPress = useCallback((e: React.KeyboardEvent) => {
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      insertEmpty('lb');
+      // End the current line, then start the next with an <lb> marker so its
+      // number renders at the start of the new line (issue 6).
       const sel = window.getSelection();
       if (sel && sel.rangeCount > 0) {
         const range = sel.getRangeAt(0);
         range.insertNode(document.createElement('br'));
         range.collapse(false);
       }
+      insertEmpty('lb');
       syncVisualToXml();
       markDirtyAndAutoSave();
     }
@@ -213,7 +216,7 @@ export function EpiDocEditor({
       const expansion = prompt('Expansion text:');
       if (expansion === null) return;
       const kindRaw = prompt(
-        'Abbreviation kind:\n• h = honorific (wraps in <emph rend="bold">)\n• g = graphic (plain)\n• (empty) = no @ana',
+        'Abbreviation kind:\n• h = honorific (bold via @ana=honorific)\n• g = graphic (plain)\n• (empty) = no @ana',
         'g'
       );
       if (kindRaw === null) return;
@@ -221,25 +224,9 @@ export function EpiDocEditor({
       let ana: string | undefined;
       if (kind === 'h' || kind === 'honorific') ana = 'urn:armepic:abbrtype:honorific';
       else if (kind === 'g' || kind === 'graphic') ana = 'urn:armepic:abbrtype:graphic';
+      // Honorific status is carried by @ana on <expan> and rendered bold via
+      // CSS — never wrapped in <emph rend="bold"> (issue 5b).
       wrapAbbreviation(expansion, ana);
-
-      // Honorific → wrap the just-inserted <abbr> span in <strong> (serializes to <emph rend="bold">)
-      if (ana === 'urn:armepic:abbrtype:honorific') {
-        const sel = window.getSelection();
-        if (sel && sel.anchorNode) {
-          // Find the most recently inserted abbr span (the one containing the caret's previous sibling)
-          let cursor: Node | null = sel.anchorNode;
-          while (cursor && !(cursor instanceof HTMLElement && cursor.getAttribute('data-epidoc') === 'abbr')) {
-            cursor = cursor.previousSibling || cursor.parentNode;
-            if (cursor === editorRef.current) { cursor = null; break; }
-          }
-          if (cursor instanceof HTMLElement) {
-            const strong = document.createElement('strong');
-            cursor.parentNode?.insertBefore(strong, cursor);
-            strong.appendChild(cursor);
-          }
-        }
-      }
     } else if (action.startsWith('dialog:')) {
       // Dialog-based actions for elements needing extra input
       const dialogType = action.slice(7);
@@ -281,10 +268,9 @@ export function EpiDocEditor({
         break;
       }
       case 'roleName': {
-        // Build the full ArmEpiC role/title structure:
-        //   <w [lemma=...]><roleName type=X corresp=#Y>[<emph rend="bold">]
-        //     <expan ana=...><abbr>A</abbr><ex>E</ex></expan>
-        //   [</emph>]</roleName></w>
+        // Builds <roleName type=X corresp=#Y><w [lemma]>…</w></roleName>:
+        // the named entity wraps the word token (issue 7), and honorific status
+        // is carried by @ana / @type, never an <emph> wrapper (issue 5b).
         const type = prompt(
           'Role type:\n• honorific\n• ecclesiasticalOffice\n• secularTitle\n• royalTitle\n• sanctity',
           'honorific'
@@ -299,32 +285,14 @@ export function EpiDocEditor({
           : '';
         const lemma = prompt('Lemma (dictionary form, optional — e.g. տեր):', '') ?? '';
 
-        const isHonorific = type === 'honorific';
-        const anaUrn = `urn:armepic:abbrtype:${isHonorific ? 'honorific' : 'graphic'}`;
-        const correspAttr = corresp.trim()
-          ? ` corresp="${escAttr(corresp.trim().startsWith('#') ? corresp.trim() : '#' + corresp.trim())}"`
-          : '';
-        const typeAttr = type.trim() ? ` type="${escAttr(type.trim())}"` : '';
-        const lemmaAttr = lemma.trim() ? ` lemma="${escAttr(lemma.trim())}"` : '';
-
-        // Inner content: either an abbreviation or the literal selection
-        let inner: string;
-        if (abbr.trim()) {
-          inner = `<expan ana="${escAttr(anaUrn)}">` +
-            `<abbr>${escXml(abbr)}</abbr><ex>${escXml(ex)}</ex>` +
-            `</expan>`;
-          if (isHonorific) inner = `<emph rend="bold">${inner}</emph>`;
-        } else {
-          // No abbreviation — honorific still gets emph around the selection's text
-          const selText = window.getSelection()?.toString() || '';
-          inner = escXml(selText || '…');
-          if (isHonorific) inner = `<emph rend="bold">${inner}</emph>`;
-        }
-
-        const xml =
-          `<w${lemmaAttr} pos="n">` +
-            `<roleName${typeAttr}${correspAttr}>${inner}</roleName>` +
-          `</w>`;
+        const xml = buildRoleNameXml({
+          type,
+          corresp,
+          abbr,
+          ex,
+          lemma,
+          selectionText: window.getSelection()?.toString() || '',
+        });
 
         insertXMLFragment(parseXMLFragmentToDOM(xml));
         break;

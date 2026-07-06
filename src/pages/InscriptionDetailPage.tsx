@@ -117,31 +117,33 @@ export function InscriptionDetailPage() {
               title={prevItem?.xml_id}
               direction="prev"
             />
-            <Link
-              to="/inscriptions"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 'var(--space-2)',
-                padding: 'var(--space-2) var(--space-4)',
-                backgroundColor: 'var(--color-bg-card)',
-                border: '1px solid var(--color-border)',
-                borderRadius: 'var(--radius-md)',
-                color: 'var(--color-text)',
-                textDecoration: 'none',
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M19 12H5M12 19l-7-7 7-7" />
-              </svg>
-              <span className="action-label">{getText({ en: 'Back', hy: 'Back' })}</span>
-            </Link>
             <PrevNextButton
               to={nextItem ? `/inscriptions/${nextItem.id}` : null}
               label={getText({ en: 'Next', hy: 'Next' })}
               title={nextItem?.xml_id}
               direction="next"
             />
+            <Link
+              to="/inscriptions"
+              className="detail-main-list-link"
+              title={getText({ en: 'Back to the full list of inscriptions', hy: 'Back to the full list of inscriptions' })}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 'var(--space-2)',
+                padding: 'var(--space-2) var(--space-4)',
+                backgroundColor: 'var(--color-primary)',
+                border: '1px solid var(--color-primary)',
+                borderRadius: 'var(--radius-md)',
+                color: 'var(--color-text-inverse)',
+                textDecoration: 'none',
+              }}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+              </svg>
+              <span className="action-label">{getText({ en: 'Main List', hy: 'Main List' })}</span>
+            </Link>
           </div>
         }
       />
@@ -177,7 +179,7 @@ export function InscriptionDetailPage() {
             )}
 
             {/* Text Editions & Translations */}
-            {(inscription.editionInterpretive || inscription.editionDiplomatic ||
+            {(apiInscription?.edition_html || inscription.editionInterpretive || inscription.editionDiplomatic ||
               inscription.translations.en || inscription.translations.hy) && (
               <div style={{
                 marginTop: 'var(--space-6)',
@@ -196,6 +198,7 @@ export function InscriptionDetailPage() {
                   {getText({ en: 'Inscription Text', hy: 'Inscription Text' })}
                 </h3>
                 <InscriptionTextTabs
+                  editionHtml={apiInscription?.edition_html}
                   editionDiplomatic={inscription.editionDiplomatic}
                   editionInterpretive={inscription.editionInterpretive}
                   translationEn={inscription.translations.en}
@@ -344,7 +347,7 @@ export function InscriptionDetailPage() {
               {inscription.coordinates && (
                 <div style={{ marginTop: 'var(--space-4)' }}>
                   <Link
-                    to={`/map?lat=${inscription.coordinates.lat}&lng=${inscription.coordinates.lng}`}
+                    to={`/map?inscription=${id}&lat=${inscription.coordinates.lat}&lng=${inscription.coordinates.lng}`}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',

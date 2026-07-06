@@ -48,6 +48,21 @@ export function loadXMLIntoEditor(xmlStr: string, editorEl: HTMLElement) {
 
   while (editorEl.firstChild) editorEl.removeChild(editorEl.firstChild);
   convertXMLToDOM(doc.documentElement, editorEl);
+  insertLineBreaksBeforeLb(editorEl);
+}
+
+/**
+ * Place a <br> before every <lb> except the first, so each line number renders
+ * in the gutter at the START of its own line rather than floating over the
+ * previous line's last word (issue 6). <br> is visual-only — the serializer
+ * ignores it — so the XML round-trip is unaffected.
+ */
+function insertLineBreaksBeforeLb(root: HTMLElement) {
+  const lbs = root.querySelectorAll('span[data-epidoc="lb"]');
+  lbs.forEach((lb, i) => {
+    if (i === 0) return;
+    lb.parentNode?.insertBefore(document.createElement('br'), lb);
+  });
 }
 
 /**
@@ -65,26 +80,41 @@ function storeAllAttrs(el: Element, span: HTMLElement) {
   }
 }
 
-function convertXMLToDOM(xmlNode: Node, domParent: HTMLElement) {
+function convertXMLToDOM(xmlNode: Node, domParent: HTMLElement, insideWord = false) {
   for (const child of Array.from(xmlNode.childNodes)) {
     if (child.nodeType === Node.TEXT_NODE) {
-      domParent.appendChild(document.createTextNode(child.textContent || ''));
+      // Whitespace inside a word/expansion is pretty-print indentation, never
+      // real text (Armenian words contain no internal spaces). Drop it so
+      // ligature fragments render flush against their neighbours (issue 3).
+      let text = child.textContent || '';
+      if (insideWord) text = text.replace(/\s+/g, '');
+      if (text) domParent.appendChild(document.createTextNode(text));
+      continue;
+    }
+    // Preserve editorial comments across the round-trip (issue 4). They were
+    // previously dropped, silently deleting reviewer notes on the first save.
+    if (child.nodeType === Node.COMMENT_NODE) {
+      domParent.appendChild(document.createComment(child.textContent || ''));
       continue;
     }
     if (child.nodeType !== Node.ELEMENT_NODE) continue;
 
     const el = child as Element;
     const tag = el.localName;
+    // A word establishes word-context for everything beneath it; an expansion
+    // does too (its abbr/ex letters are word-internal).
+    const childInsideWord = insideWord || tag === 'w' || tag === 'expan';
     const span = document.createElement('span');
 
     switch (tag) {
       // ─── Line/column breaks (empty, self-closing) ──────
       case 'lb': {
+        // The line break itself is added in a post-pass (insertLineBreaksBeforeLb)
+        // so the line number sits at the START of its line, not after it (issue 6).
         span.setAttribute('data-epidoc', 'lb');
         if (el.getAttribute('n')) span.setAttribute('data-n', el.getAttribute('n')!);
         storeAllAttrs(el, span);
         domParent.appendChild(span);
-        domParent.appendChild(document.createElement('br'));
         continue;
       }
 
@@ -223,26 +253,24 @@ function convertXMLToDOM(xmlNode: Node, domParent: HTMLElement) {
       }
 
       // ─── Abbreviations ────────────────────────────────
+      // <expan> is a wrapper; its <abbr> (written marks) and <ex> (editorial
+      // expansion) children are kept in document order as their own spans so
+      // interleaved sequences round-trip intact (issue 1) and the expansion
+      // can be shown inline in brackets (issue 5a).
       case 'expan': {
-        span.setAttribute('data-epidoc', 'abbr');
+        span.setAttribute('data-epidoc', 'expan');
         if (el.getAttribute('ana')) span.dataset.ana = el.getAttribute('ana')!;
         storeAllAttrs(el, span);
-        const abbrEl = el.querySelector('abbr');
-        const exEl = el.querySelector('ex');
-        if (abbrEl) convertXMLToDOM(abbrEl, span);
-        if (exEl) {
-          const hidden = document.createElement('span');
-          hidden.setAttribute('data-epidoc', 'expan-hidden');
-          hidden.style.display = 'none';
-          hidden.textContent = exEl.textContent || '';
-          span.appendChild(hidden);
-        }
-        domParent.appendChild(span);
-        continue;
+        break;
       }
 
       case 'abbr':
         span.setAttribute('data-epidoc', 'abbr');
+        storeAllAttrs(el, span);
+        break;
+
+      case 'ex':
+        span.setAttribute('data-epidoc', 'ex');
         storeAllAttrs(el, span);
         break;
 
@@ -252,7 +280,7 @@ function convertXMLToDOM(xmlNode: Node, domParent: HTMLElement) {
         storeAllAttrs(el, span);
         // Render <orig> content visually
         const orig = el.querySelector('orig');
-        if (orig) convertXMLToDOM(orig, span);
+        if (orig) convertXMLToDOM(orig, span, childInsideWord);
         // Store <reg> content in hidden span for round-trip
         const reg = el.querySelector('reg');
         if (reg) {
@@ -280,22 +308,22 @@ function convertXMLToDOM(xmlNode: Node, domParent: HTMLElement) {
       case 'emph': {
         if (el.getAttribute('rend') === 'bold') {
           const strong = document.createElement('strong');
-          convertXMLToDOM(el, strong);
+          convertXMLToDOM(el, strong, childInsideWord);
           domParent.appendChild(strong);
           continue;
         }
-        convertXMLToDOM(el, domParent);
+        convertXMLToDOM(el, domParent, childInsideWord);
         continue;
       }
 
       // ─── Fallback: unknown elements → recurse ─────────
       default:
-        convertXMLToDOM(el, domParent);
+        convertXMLToDOM(el, domParent, childInsideWord);
         continue;
     }
 
     // For elements with children, recurse into the span
-    convertXMLToDOM(el, span);
+    convertXMLToDOM(el, span, childInsideWord);
     domParent.appendChild(span);
   }
 }
