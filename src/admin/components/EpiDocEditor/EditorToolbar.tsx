@@ -23,6 +23,7 @@ const buttons: ToolbarButton[] = [
   { label: 'Link', action: 'lig-connect', title: 'Connect ligature across words (two-step: click on fragment A, then on fragment B)', group: 'markup' },
   { label: 'T\u0304', action: 'wrap:hi', attrs: { rend: 'titulus' }, title: 'Honorific line (titulus)', shortcut: 'Ctrl+T', group: 'markup' },
   { label: 'Abbr', action: 'abbr', title: 'Abbreviation \u2192 expansion', shortcut: 'Ctrl+B', group: 'markup' },
+  { label: '\u2e24 \u2e25', action: 'mark-ex', title: 'Mark selected letters as expansion (supplied by editor)', shortcut: 'Ctrl+E', group: 'markup' },
   { label: '[\u2026]', action: 'wrap:supplied', title: 'Supplied text', shortcut: 'Ctrl+U', group: 'markup' },
   { label: '?', action: 'wrap:unclear', title: 'Unclear text', shortcut: 'Ctrl+;', group: 'markup' },
   { label: '\u02C4', action: 'wrap:add', attrs: { place: 'above' }, title: 'Scribe addition (above line)', group: 'markup' },

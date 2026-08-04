@@ -31,21 +31,31 @@
   border-bottom-color: var(--color-primary);
 }
 
-.text-tabs-content {
-  min-height: 60px;
+/* Unobtrusive "open full text" icon button, right-aligned in the tab row. */
+.text-tabs-expand-btn {
+  flex-shrink: 0;
+  margin-left: auto;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-muted);
+  background: none;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: color 0.15s, background 0.15s;
 }
 
-.text-edition pre {
-  font-family: var(--font-inscription, 'Noto Sans Armenian', serif);
-  font-size: var(--text-base);
-  line-height: var(--leading-loose);
-  white-space: pre-wrap;
-  word-break: break-word;
+.text-tabs-expand-btn:hover {
   color: var(--color-text);
-  margin: 0;
-  padding: var(--space-3);
   background: var(--color-bg-alt);
-  border-radius: var(--radius-md);
+}
+
+.text-tabs-content {
+  min-height: 60px;
 }
 
 .text-interpretive {
@@ -101,10 +111,19 @@
   background: var(--color-bg-alt);
   border-radius: var(--radius-md);
   overflow-x: auto;
+  /* The scholarly half brackets ⸤ ⸥ (U+2E24/U+2E25, expansions) and ⸢ ⸣
+     (U+2E22/U+2E23, supplied text) are missing from some Armenian fonts.
+     Keep the primary Armenian font first and end the stack with broad
+     serif/system fallbacks so the bracket glyphs always resolve. */
+  font-family: var(--font-inscription, 'Noto Serif Armenian'), 'Noto Serif',
+    'STIX Two Text', Georgia, 'Times New Roman', serif;
 }
 
 .epidoc-edition {
-  font-family: var(--font-inscription, 'Noto Sans Armenian', 'Noto Serif Armenian', serif);
+  /* Same extended stack as the host: Armenian primary, then serif/system
+     fallbacks that cover the ⸤ ⸥ ⸢ ⸣ half-bracket glyphs. */
+  font-family: var(--font-inscription, 'Noto Serif Armenian'), 'Noto Serif',
+    'STIX Two Text', Georgia, 'Times New Roman', serif;
   font-size: var(--text-base);
   line-height: 2.1;
   color: var(--color-text);
@@ -128,8 +147,10 @@
 /* Honorific expansions render bold (issue 5b). */
 .epidoc-edition .epidoc-honorific { font-weight: 700; }
 
-/* Editorial expansion ⎣…⎦ and restored text ⎡…⎤ — the half-brackets are part
-   of the rendered text; here we only tint the inserted letters (issue 5a). */
+/* Editorial expansion ⸤…⸥ (bottom half brackets) and restored/supplied text
+   ⸢…⸣ (top half brackets) — the half-bracket characters are part of the
+   server-rendered text, so no ::before/::after decoration here; we only tint
+   the inserted letters. Expansions stay muted relative to stone letters. */
 .epidoc-edition .epidoc-expansion { color: var(--color-text-muted); }
 .epidoc-edition .epidoc-supplied { color: #16a34a; }
 

@@ -252,12 +252,23 @@ span[data-epidoc="hi titulus"] {
   text-decoration-thickness: 2px;
 }
 
-/* Abbreviation / expansion (issue 5a):
-   <abbr> = the marks actually carved on the stone (shown plain);
-   <ex>   = the editorial expansion, shown inline in half-brackets ⎣ ⎦;
-   honorific expansions (@ana=…honorific) are rendered bold. */
+/* Abbreviation / expansion (Divan convention):
+   <abbr> = the letters actually carved on the stone (shown plain);
+   <ex>   = the letters supplied by the editor, shown inline in BOTTOM
+            half brackets ⸤ ⸥ (U+2E24/U+2E25);
+   honorific expansions (@ana=…honorific) are rendered bold.
+   abbr/ex segments interleave inside one word — no letter-spacing or
+   margins between them, so the word reads as a single unit. */
 span[data-epidoc="expan"] {
   cursor: help;
+}
+
+span[data-epidoc="expan"],
+span[data-epidoc="abbr"],
+span[data-epidoc="ex"] {
+  letter-spacing: normal;
+  margin: 0;
+  padding: 0;
 }
 
 span[data-epidoc="expan"][data-ana="urn:armepic:abbrtype:honorific"] {
@@ -268,8 +279,8 @@ span[data-epidoc="ex"] {
   color: #64748b;
 }
 
-span[data-epidoc="ex"]::before { content: "\23A3"; color: #94a3b8; } /* ⎣ */
-span[data-epidoc="ex"]::after  { content: "\23A6"; color: #94a3b8; } /* ⎦ */
+span[data-epidoc="ex"]::before { content: "\2E24"; color: #94a3b8; } /* ⸤ */
+span[data-epidoc="ex"]::after  { content: "\2E25"; color: #94a3b8; } /* ⸥ */
 
 /* Named entities */
 span[data-epidoc="persName"] {
@@ -339,9 +350,9 @@ span[data-epidoc="supplied"] {
   font-style: italic;
 }
 
-/* Restored / supplied text in half-brackets ⎡ ⎤ (issue 5a) */
-span[data-epidoc="supplied"]::before { content: "\23A1"; color: #16a34a; font-style: normal; } /* ⎡ */
-span[data-epidoc="supplied"]::after  { content: "\23A4"; color: #16a34a; font-style: normal; } /* ⎤ */
+/* Restored text (damage) in TOP half brackets ⸢ ⸣ (U+2E22/U+2E23, Divan convention) */
+span[data-epidoc="supplied"]::before { content: "\2E22"; color: #86c9a0; font-style: normal; } /* ⸢ */
+span[data-epidoc="supplied"]::after  { content: "\2E23"; color: #86c9a0; font-style: normal; } /* ⸣ */
 
 /* Gap (lacuna) */
 span[data-epidoc="gap"] {

@@ -224,6 +224,208 @@ export function wrapAbbreviation(expansionText: string, ana?: string) {
 }
 
 /**
+ * Result of markExpansion: either the created <ex> span, or a human-readable
+ * reason the selection could not be marked (shown to the user via alert).
+ */
+export type MarkExpansionResult =
+  | { ok: true; ex: HTMLElement }
+  | { ok: false; reason: string };
+
+const fail = (reason: string): MarkExpansionResult => ({ ok: false, reason });
+
+/** Innermost ancestor span whose data-epidoc equals `value` (self included). */
+function closestEpidoc(node: Node | null, value: string): HTMLElement | null {
+  let cur: Node | null = node;
+  while (cur) {
+    if (cur instanceof HTMLElement && cur.getAttribute('data-epidoc') === value) {
+      return cur;
+    }
+    cur = cur.parentNode;
+  }
+  return null;
+}
+
+function makeEpidocSpan(doc: Document, kind: string): HTMLElement {
+  const s = doc.createElement('span');
+  s.setAttribute('data-epidoc', kind);
+  return s;
+}
+
+/** A fragment counts as content if it has any element or any non-empty text. */
+function fragmentHasContent(frag: DocumentFragment): boolean {
+  if (frag.childNodes.length === 0) return false;
+  return (frag.textContent || '') !== '' || frag.querySelector('*') !== null;
+}
+
+/**
+ * Mark the current selection — the letters the EDITOR supplied inside a word —
+ * as an <ex> segment, with correct <expan><abbr/><ex/>… interleaving
+ * (Divan convention: ex renders in bottom half brackets ⸤ ⸥).
+ *
+ * - Selection inside a span[data-epidoc="abbr"]: the abbr is split into
+ *   abbr(before)/ex(selection)/abbr(after) (empty parts omitted) in place,
+ *   inside the existing <expan>.
+ * - Selection in plain text (inside a <w> or not, but NOT inside an <expan>):
+ *   the containing word (contiguous non-whitespace run) is replaced by an
+ *   <expan> with abbr(before)/ex(selection)/abbr(after) (empty parts omitted).
+ * - Selection inside an <ex>, spanning element boundaries, or empty /
+ *   whitespace-only: no change; a reason is returned for the caller to alert.
+ *
+ * Pass an explicit Range for testing; defaults to the live window selection.
+ */
+export function markExpansion(rangeArg?: Range): MarkExpansionResult {
+  let range = rangeArg ?? null;
+  if (!range) {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0) {
+      return fail('Select the letters supplied by the editor first.');
+    }
+    range = sel.getRangeAt(0);
+  }
+
+  if (range.collapsed) {
+    return fail(
+      'Nothing selected. Select the letters supplied by the editor (the expansion) inside the word first.'
+    );
+  }
+
+  const sc = range.startContainer;
+  const ec = range.endContainer;
+  if (sc !== ec || sc.nodeType !== Node.TEXT_NODE) {
+    return fail(
+      'The selection spans element boundaries. Select letters within a single run of text (do not cross ligatures, line breaks, or other markup).'
+    );
+  }
+
+  const textNode = sc as Text;
+  const doc = textNode.ownerDocument;
+  if (!doc) return fail('Selection is not inside the editor.');
+  const full = textNode.data;
+
+  // Trim leading/trailing whitespace off the selection.
+  let start = range.startOffset;
+  let end = range.endOffset;
+  while (start < end && /\s/.test(full[start])) start++;
+  while (end > start && /\s/.test(full[end - 1])) end--;
+  if (start >= end) {
+    return fail(
+      'The selection is empty or whitespace-only. Select the supplied letters inside the word.'
+    );
+  }
+
+  if (closestEpidoc(textNode, 'ex')) {
+    return fail(
+      'These letters are already inside an expansion (<ex>). Remove the existing annotation first (✕) if you need to change it.'
+    );
+  }
+
+  const abbr = closestEpidoc(textNode, 'abbr');
+
+  if (!abbr && closestEpidoc(textNode, 'expan')) {
+    return fail(
+      'The selection is inside an <expan> but not inside its <abbr>. Select letters within the abbr segment (letters on the stone) instead.'
+    );
+  }
+
+  if (abbr) {
+    // ── Split abbr into abbr(before) / ex(selection) / abbr(after) ──
+    // Extract back-to-front so earlier offsets stay valid.
+    const afterRange = doc.createRange();
+    afterRange.setStart(textNode, end);
+    afterRange.setEnd(abbr, abbr.childNodes.length);
+    const afterFrag = afterRange.extractContents();
+
+    const exRange = doc.createRange();
+    exRange.setStart(textNode, start);
+    exRange.setEnd(textNode, textNode.data.length);
+    const exFrag = exRange.extractContents();
+
+    const beforeRange = doc.createRange();
+    beforeRange.selectNodeContents(abbr);
+    const beforeFrag = beforeRange.extractContents();
+
+    const segments = doc.createDocumentFragment();
+    if (fragmentHasContent(beforeFrag)) {
+      const beforeAbbr = makeEpidocSpan(doc, 'abbr');
+      beforeAbbr.appendChild(beforeFrag);
+      segments.appendChild(beforeAbbr);
+    }
+    const exSpan = makeEpidocSpan(doc, 'ex');
+    exSpan.appendChild(exFrag);
+    segments.appendChild(exSpan);
+    if (fragmentHasContent(afterFrag)) {
+      const afterAbbr = makeEpidocSpan(doc, 'abbr');
+      afterAbbr.appendChild(afterFrag);
+      segments.appendChild(afterAbbr);
+    }
+
+    const lastSegment = segments.lastChild as HTMLElement;
+    if (closestEpidoc(abbr.parentNode, 'expan')) {
+      // Normal case: abbr already lives inside an expan — splice in place.
+      abbr.replaceWith(segments);
+    } else {
+      // Stray abbr with no expan wrapper — give the segments one.
+      const expanSpan = makeEpidocSpan(doc, 'expan');
+      expanSpan.appendChild(segments);
+      abbr.replaceWith(expanSpan);
+    }
+    placeCaretAfter(lastSegment, rangeArg);
+    return { ok: true, ex: exSpan };
+  }
+
+  // ── Plain text: wrap the containing word in a new <expan> ──
+  // Word = contiguous run of non-whitespace around the selection.
+  let wordStart = start;
+  while (wordStart > 0 && !/\s/.test(full[wordStart - 1])) wordStart--;
+  let wordEnd = end;
+  while (wordEnd < full.length && !/\s/.test(full[wordEnd])) wordEnd++;
+
+  const beforeLetters = full.slice(wordStart, start);
+  const exLetters = full.slice(start, end);
+  const afterLetters = full.slice(end, wordEnd);
+
+  const expanSpan = makeEpidocSpan(doc, 'expan');
+  if (beforeLetters) {
+    const beforeAbbr = makeEpidocSpan(doc, 'abbr');
+    beforeAbbr.textContent = beforeLetters;
+    expanSpan.appendChild(beforeAbbr);
+  }
+  const exSpan = makeEpidocSpan(doc, 'ex');
+  exSpan.textContent = exLetters;
+  expanSpan.appendChild(exSpan);
+  if (afterLetters) {
+    const afterAbbr = makeEpidocSpan(doc, 'abbr');
+    afterAbbr.textContent = afterLetters;
+    expanSpan.appendChild(afterAbbr);
+  }
+
+  const parent = textNode.parentNode;
+  if (!parent) return fail('Selection is not inside the editor.');
+  const beforeText = full.slice(0, wordStart);
+  const afterText = full.slice(wordEnd);
+  if (beforeText) parent.insertBefore(doc.createTextNode(beforeText), textNode);
+  parent.insertBefore(expanSpan, textNode);
+  if (afterText) parent.insertBefore(doc.createTextNode(afterText), textNode);
+  parent.removeChild(textNode);
+
+  placeCaretAfter(expanSpan, rangeArg);
+  return { ok: true, ex: exSpan };
+}
+
+/** Collapse the live selection just after `node` (skipped for explicit test ranges). */
+function placeCaretAfter(node: Node, rangeArg?: Range) {
+  if (rangeArg) return;
+  const sel = window.getSelection();
+  const doc = node.ownerDocument;
+  if (!sel || !doc) return;
+  const r = doc.createRange();
+  r.setStartAfter(node);
+  r.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(r);
+}
+
+/**
  * Remove the data-epidoc annotation from the innermost annotated span
  * containing the current selection (unwrap).
  */

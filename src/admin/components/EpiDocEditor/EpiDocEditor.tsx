@@ -6,6 +6,7 @@ import {
   wrapSelection,
   insertEmpty,
   wrapAbbreviation,
+  markExpansion,
   unwrapSelection,
   insertXMLFragment,
   wrapLigatureFragment,
@@ -145,8 +146,18 @@ export function EpiDocEditor({
       case 'l': wrapSelection('hi', { rend: 'ligature' }); syncVisualToXml(); break;
       case 't': wrapSelection('hi', { rend: 'titulus' }); syncVisualToXml(); break;
       case 'b': {
-        const expansion = prompt('Expansion text:');
+        const expansion = prompt(
+          'Expansion — letters supplied by the editor (only the letters NOT on the stone):'
+        );
         if (expansion !== null) { wrapAbbreviation(expansion); syncVisualToXml(); }
+        break;
+      }
+      case 'e': {
+        // Mark the selected letters as an <ex> segment (Divan ⸤ ⸥ convention)
+        e.preventDefault();
+        const res = markExpansion();
+        if (!res.ok) { alert(res.reason); return; }
+        syncVisualToXml();
         break;
       }
       case 'u': wrapSelection('supplied'); syncVisualToXml(); break;
@@ -212,8 +223,18 @@ export function EpiDocEditor({
         insertJoinNode(editorRef.current, `j${joinN}`, [pendingLigId, newId], 'ligature');
         setPendingLigId(null);
       }
+    } else if (action === 'mark-ex') {
+      // Mark the selected letters (supplied by the editor) as an <ex> segment
+      // with correct <abbr>/<ex> interleaving (Divan ⸤ ⸥ convention).
+      const res = markExpansion();
+      if (!res.ok) {
+        alert(res.reason);
+        return;
+      }
     } else if (action === 'abbr') {
-      const expansion = prompt('Expansion text:');
+      const expansion = prompt(
+        'Expansion — letters supplied by the editor (only the letters NOT on the stone):'
+      );
       if (expansion === null) return;
       const kindRaw = prompt(
         'Abbreviation kind:\n• h = honorific (bold via @ana=honorific)\n• g = graphic (plain)\n• (empty) = no @ana',
