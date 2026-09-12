@@ -83,6 +83,9 @@ export interface Inscription {
   images: InscriptionImage[];
   bibliography: BibliographyCitation[];
 
+  // Provenance (which dataset / team the record came from)
+  source?: { xmlId: string; name: string };
+
   notes?: string;
 }
 

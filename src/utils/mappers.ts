@@ -70,6 +70,9 @@ export function mapApiListItemToInscription(item: ApiInscriptionListItem): Inscr
     images: item.thumbnail ? [{ url: item.thumbnail, caption: { en: '', hy: '' }, isDrawing: false }] : [],
     translations: {},
     bibliography: [],
+    source: item.source_xml_id
+      ? { xmlId: item.source_xml_id, name: item.source_name || item.source_xml_id }
+      : undefined,
   };
 }
 
@@ -187,6 +190,9 @@ export function mapApiDetailToInscription(detail: ApiInscriptionDetail): Inscrip
       datePublished: cit.bibliography_detail.date_published || '',
       citedPage: cit.cited_page || '',
     })),
+    source: detail.source_detail
+      ? { xmlId: detail.source_detail.xml_id, name: detail.source_detail.name }
+      : undefined,
     notes: detail.notes || undefined,
   };
 }

@@ -102,6 +102,12 @@ export function useAuthorityDataQuery() {
         queryFn: () => api.getTechniques(),
         staleTime: Infinity,
       },
+      {
+        // Provenance (ArmEpiDoc / Community …) — only sources that have inscriptions.
+        queryKey: [...queryKeys.authority.sources(), 'in-use'],
+        queryFn: () => api.getSources({ inUse: true }),
+        staleTime: Infinity,
+      },
     ],
   });
 
@@ -116,6 +122,7 @@ export function useAuthorityDataQuery() {
       places: results[3].data?.results ?? [],
       scripts: results[4].data?.results ?? [],
       techniques: results[5].data?.results ?? [],
+      sources: results[6].data?.results ?? [],
     },
     loading,
     error,

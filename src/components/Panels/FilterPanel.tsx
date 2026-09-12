@@ -6,6 +6,7 @@ import type {
   ApiPlaceListItem,
   ApiPlaceHierarchyCountry,
   ApiInscriptionFilters,
+  ApiSource,
 } from '../../api';
 import type { MonumentOption } from '../../utils/monumentOptions';
 import './FilterPanel.css';
@@ -19,6 +20,8 @@ interface FilterPanelProps {
   places: ApiPlaceListItem[];
   /** Monuments (with inscriptions) for the Location dropdown. */
   monuments?: MonumentOption[];
+  /** Data sources (provenance) that have inscriptions. */
+  sources?: ApiSource[];
   hierarchy?: ApiPlaceHierarchyCountry[] | null;
   hierarchyLoading?: boolean;
   /** The currently selected inscription's monument xml_id — for highlighting in the tree */
@@ -47,6 +50,7 @@ export function FilterPanel({
   objectTypes,
   inscriptionTypes,
   monuments = [],
+  sources = [],
   loading = false,
 }: FilterPanelProps) {
   const { t } = useLanguage();
@@ -164,6 +168,25 @@ export function FilterPanel({
                 {monument.placeName && monument.placeName !== monument.name
                   ? `${monument.name} (${monument.placeName})`
                   : monument.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {sources.length > 1 && (
+        <div className="filter-group">
+          <label htmlFor="source">{getText({ en: 'Source', hy: 'Աղբյուր' })}</label>
+          <select
+            id="source"
+            value={draft.source__xml_id || ''}
+            onChange={(e) => handleDraftChange('source__xml_id', e.target.value)}
+            disabled={loading}
+          >
+            <option value="">{getText({ en: 'All Sources', hy: 'Բոլոր աղբյուրները' })}</option>
+            {sources.map((source) => (
+              <option key={source.xml_id} value={source.xml_id}>
+                {source.name} ({source.inscription_count})
               </option>
             ))}
           </select>

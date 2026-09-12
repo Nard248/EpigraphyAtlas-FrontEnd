@@ -326,6 +326,13 @@ export function InscriptionDetailPage() {
                   {inscription.condition ? getText(inscription.condition.label) : '—'}
                 </dd>
 
+                <dt style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>
+                  {getText({ en: 'Source', hy: 'Աղբյուր' })}
+                </dt>
+                <dd style={{ color: 'var(--color-text)' }}>
+                  {inscription.source ? inscription.source.name : '—'}
+                </dd>
+
                 {inscription.dimensions && (
                   <>
                     <dt style={{ color: 'var(--color-text-muted)', fontSize: 'var(--text-sm)' }}>

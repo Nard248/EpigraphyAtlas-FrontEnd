@@ -276,6 +276,34 @@ export function InscriptionsPage() {
               </select>
             </div>
 
+            {/* Source (provenance) */}
+            {authorityData.sources.length > 1 && (
+              <div style={{ marginBottom: 'var(--space-4)' }}>
+                <label style={{
+                  display: 'block',
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 'var(--font-medium)',
+                  marginBottom: 'var(--space-1)',
+                  color: 'var(--color-text)',
+                }}>
+                  {getText({ en: 'Source', hy: 'Աղբյուր' })}
+                </label>
+                <select
+                  value={draft.source__xml_id || ''}
+                  onChange={(e) => handleDraftChange('source__xml_id', e.target.value || undefined)}
+                  disabled={authorityLoading}
+                  style={{ width: '100%' }}
+                >
+                  <option value="">{getText({ en: 'All Sources', hy: 'Բոլոր աղբյուրները' })}</option>
+                  {authorityData.sources.map((source) => (
+                    <option key={source.xml_id} value={source.xml_id}>
+                      {source.name} ({source.inscription_count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Date Range (Gregorian CE) */}
             <div style={{ marginBottom: 'var(--space-4)' }}>
               <label style={{
@@ -478,6 +506,21 @@ export function InscriptionsPage() {
                             {inscription.object_type_name}
                           </span>
                         )}
+                        {inscription.source_name && (
+                          <span
+                            title={getText({ en: 'Source', hy: 'Աղբյուր' })}
+                            style={{
+                              fontSize: 'var(--text-xs)',
+                              padding: 'var(--space-1) var(--space-2)',
+                              backgroundColor: 'var(--color-bg-alt)',
+                              border: '1px solid var(--color-border)',
+                              borderRadius: 'var(--radius-default)',
+                              color: 'var(--color-text-muted)',
+                            }}
+                          >
+                            {inscription.source_name}
+                          </span>
+                        )}
                       </div>
                     </div>
                   </Link>
@@ -496,6 +539,7 @@ export function InscriptionsPage() {
                       <th>{getText({ en: 'Date', hy: 'Date' })}</th>
                       <th>{getText({ en: 'Place', hy: 'Place' })}</th>
                       <th>{getText({ en: 'Type', hy: 'Type' })}</th>
+                      <th>{getText({ en: 'Source', hy: 'Աղբյուր' })}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -518,6 +562,7 @@ export function InscriptionsPage() {
                         <td>{inscription.display_date || '—'}</td>
                         <td>{inscription.place_name || '—'}</td>
                         <td>{inscription.object_type_name || '—'}</td>
+                        <td>{inscription.source_name || '—'}</td>
                       </tr>
                     ))}
                   </tbody>

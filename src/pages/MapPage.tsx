@@ -66,7 +66,8 @@ export function MapPage() {
     data: inscriptionsData,
     isLoading: inscriptionsLoading,
     error: inscriptionsError,
-  } = useInscriptionsQuery({ ...filterState.filters, page_size: 500 });
+  // One request for the whole filtered corpus (the API caps page_size at 1000).
+  } = useInscriptionsQuery({ ...filterState.filters, page_size: 1000 });
 
   const inscriptions = useMemo(() => inscriptionsData?.results ?? [], [inscriptionsData]);
 
@@ -147,6 +148,7 @@ export function MapPage() {
             inscriptionTypes={authorityData.inscriptionTypes}
             places={authorityData.places}
             monuments={monumentOptions}
+            sources={authorityData.sources}
             loading={authorityLoading}
           />
           <InscriptionList

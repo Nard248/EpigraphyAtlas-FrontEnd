@@ -20,6 +20,7 @@ import type {
   ApiMonumentListItem,
   ApiSubMonument,
   ApiObjectType,
+  ApiSource,
   ApiMaterial,
   ApiScript,
   ApiTechnique,
@@ -266,6 +267,10 @@ class EpigraphyAPI {
 
   async getObjectType(id: number | string): Promise<ApiObjectType> {
     return this.fetch(`/object-types/${id}/`);
+  }
+
+  async getSources(params?: { inUse?: boolean }): Promise<PaginatedResponse<ApiSource>> {
+    return this.fetch(`/sources/${params?.inUse ? '?in_use=true' : ''}`);
   }
 
   async getMaterials(): Promise<PaginatedResponse<ApiMaterial>> {

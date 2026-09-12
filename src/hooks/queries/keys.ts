@@ -20,6 +20,7 @@ export const queryKeys = {
     conditions: () => ['authority', 'conditions'] as const,
     periods: () => ['authority', 'periods'] as const,
     places: () => ['authority', 'places'] as const,
+    sources: () => ['authority', 'sources'] as const,
   },
   hierarchy: {
     places: () => ['hierarchy', 'places'] as const,

@@ -234,6 +234,20 @@ export interface ApiObjectType {
   description_hy?: string;
 }
 
+// Provenance of a record (which dataset / team it came from)
+export interface ApiSourceListItem {
+  id: number;
+  xml_id: string;   // SRC_ARMEPIDOC | SRC_COMMUNITY_NAREK_C | …
+  name: string;
+}
+
+export interface ApiSource extends ApiSourceListItem {
+  description: string;
+  url: string;
+  notes: string;
+  inscription_count: number;
+}
+
 export interface ApiMaterial {
   id: number;
   xml_id: string;
@@ -352,6 +366,8 @@ export interface ApiInscriptionListItem {
   latitude: number | null;
   longitude: number | null;
   thumbnail: string | null;
+  source_xml_id: string | null;
+  source_name: string | null;
 }
 
 // Inscription detail (full, from /api/inscriptions/:id/)
@@ -368,10 +384,15 @@ export interface ApiInscriptionDetail {
   material: number | null;
   technique: number | null;
   condition: number | null;
+  source: number | null;
+  source_record_id: string;
+  place: number | null;            // settlement-level location (no monument known)
 
   // Nested detail objects (read-only)
   monument_detail: ApiMonumentListItem | null;
   submonument_detail: ApiSubMonumentListItem | null;
+  place_detail: ApiPlaceListItem | null;
+  source_detail: ApiSourceListItem | null;
   object_type_detail: ApiObjectTypeListItem | null;
   material_detail: ApiMaterialListItem | null;
   technique_detail: ApiTechniqueListItem | null;
@@ -585,6 +606,8 @@ export interface ApiInscriptionFilters {
   monument__xml_id?: string;
   material__xml_id?: string;
   inscription_type__xml_id?: string;
+  source__xml_id?: string;
+  place__xml_id?: string;
 
   // Date filters
   date_gregorian_int?: number;

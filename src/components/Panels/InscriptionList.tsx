@@ -100,6 +100,9 @@ export function InscriptionList({
               {!inscription.monument_name && inscription.place_name && (
                 <span className="inscription-location">{inscription.place_name}</span>
               )}
+              {inscription.source_name && (
+                <span className="inscription-source" title="Source">{inscription.source_name}</span>
+              )}
               {!hasCoords && (
                 <span className="inscription-no-location" title="No geographic coordinates">
                   <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
