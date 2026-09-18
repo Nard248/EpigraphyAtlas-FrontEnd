@@ -9,6 +9,7 @@ import {
   usePlaceHierarchyQuery,
 } from '../hooks/queries';
 import { buildMonumentOptions } from '../utils/monumentOptions';
+import { buildSourceStyles, colorOf } from '../utils/sourceColors';
 import type { ApiInscriptionFilters } from '../api';
 import './InscriptionsPage.css';
 
@@ -48,6 +49,7 @@ export function InscriptionsPage() {
   // not places — see feedback item 4.
   const { data: hierarchy } = usePlaceHierarchyQuery();
   const monumentOptions = useMemo(() => buildMonumentOptions(hierarchy), [hierarchy]);
+  const sourceStyles = useMemo(() => buildSourceStyles(authorityData.sources), [authorityData.sources]);
 
   const handleDraftChange = (key: keyof ApiInscriptionFilters, value: string | number | undefined) => {
     setDraft(prev => {
@@ -510,6 +512,9 @@ export function InscriptionsPage() {
                           <span
                             title={getText({ en: 'Source', hy: 'Աղբյուր' })}
                             style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.35rem',
                               fontSize: 'var(--text-xs)',
                               padding: 'var(--space-1) var(--space-2)',
                               backgroundColor: 'var(--color-bg-alt)',
@@ -518,6 +523,15 @@ export function InscriptionsPage() {
                               color: 'var(--color-text-muted)',
                             }}
                           >
+                            <span
+                              aria-hidden="true"
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: '50%',
+                                background: colorOf(sourceStyles, inscription.source_xml_id),
+                              }}
+                            />
                             {inscription.source_name}
                           </span>
                         )}

@@ -149,6 +149,9 @@
 
 /* Provenance badge (ArmEpiDoc / Community …) */
 .inscription-source {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
   font-size: 0.7rem;
   padding: 0.1rem 0.4rem;
   border: 1px solid var(--color-border, #d6cfc4);
@@ -156,4 +159,11 @@
   color: var(--color-text-muted, #6b7280);
   background: var(--color-bg-alt, #f5f1ea);
   white-space: nowrap;
+}
+
+.inscription-source-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
 }

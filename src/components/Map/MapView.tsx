@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { MapContainer, TileLayer, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet.markercluster';
@@ -9,6 +9,8 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
 import markerIcon from 'leaflet/dist/images/marker-icon.png';
 import markerShadow from 'leaflet/dist/images/marker-shadow.png';
+import { donutArcs, NEUTRAL_MARKER } from '../../utils/sourceColors';
+import './MapLegend.css';
 
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -29,37 +31,117 @@ export interface MapInscriptionPoint {
   lng: number;
   title: string;       // already localized
   subtitle?: string;   // monument / place / date, already localized
+  color?: string;      // the inscription's source colour (identity — never changes with selection)
+}
+
+/** One row of the map legend: a data source, its colour, and how many points it has right now. */
+export interface MapLegendItem {
+  id: string;
+  name: string;
+  color: string;
+  count: number;
 }
 
 // ─── Icons ─────────────────────────────────────────
 
-/** A single inscription dot. Amber + larger when it is the active selection. */
-function markerDivIcon(selected: boolean): L.DivIcon {
-  const size = selected ? 24 : 15;
-  const bg = selected ? '#f59e0b' : '#6b4a2b';
+const INK = '#1e293b';   // selection halo + cluster numerals: text ink, never a series colour
+
+/**
+ * A single inscription dot, filled with its SOURCE colour.
+ * Selection is a state, not an identity, so it never repaints the dot: the
+ * selected marker grows and gains an ink halo, and keeps its source colour.
+ */
+function markerDivIcon(selected: boolean, color: string = NEUTRAL_MARKER): L.DivIcon {
+  const size = selected ? 24 : 14;
+  const ring = selected ? 3 : 2;
   const shadow = selected
-    ? '0 0 0 4px rgba(245,158,11,0.35), 0 2px 6px rgba(0,0,0,0.4)'
-    : '0 1px 4px rgba(0,0,0,0.45)';
+    ? `0 0 0 3px ${INK}, 0 0 0 7px rgba(30,41,59,0.22), 0 3px 8px rgba(0,0,0,0.45)`
+    : '0 1px 3px rgba(0,0,0,0.5)';
   return L.divIcon({
     className: 'ins-marker-icon',
-    html: `<div style="width:${size}px;height:${size}px;background:${bg};border:2px solid #fff;border-radius:50%;box-shadow:${shadow};"></div>`,
+    html: `<div style="width:${size}px;height:${size}px;background:${color};border:${ring}px solid #fff;border-radius:50%;box-shadow:${shadow};"></div>`,
     iconSize: [size, size],
     iconAnchor: [size / 2, size / 2],
     popupAnchor: [0, -size / 2],
   });
 }
 
-/** A cluster bubble with the count of inscriptions inside it. */
-function clusterDivIcon(count: number, hasSelected: boolean): L.DivIcon {
-  const size = 30 + Math.min(count * 2, 26);
-  const bg = hasSelected ? '#b45309' : '#6b4a2b';
-  const border = hasSelected ? '3px solid #f59e0b' : '2px solid rgba(255,255,255,0.85)';
+/**
+ * A cluster drawn as a donut: the ring shows the mix of sources inside it (one
+ * arc per source, always in legend order), the centre shows the count. A
+ * single-source cluster is simply a ring of that source's colour.
+ */
+function clusterDivIcon(counts: Map<string, number>, order: string[], hasSelected: boolean): L.DivIcon {
+  let total = 0;
+  counts.forEach((n) => { total += n; });
+  const size = Math.round(34 + Math.min(26, Math.sqrt(total) * 2.4));
+  const stroke = 7;
+  const r = (size - stroke) / 2 - 1;                 // 1px inside the white rim
+  const c = 2 * Math.PI * r;
+  const mid = size / 2;
+  const arcs = donutArcs(counts, order, c)
+    .map((a) => `<circle cx="${mid}" cy="${mid}" r="${r}" fill="none" stroke="${a.color}" stroke-width="${stroke}" stroke-dasharray="${a.dash} ${c - a.dash}" stroke-dashoffset="${-a.offset}"/>`)
+    .join('');
+  const halo = hasSelected ? `<circle cx="${mid}" cy="${mid}" r="${mid - 1}" fill="none" stroke="${INK}" stroke-width="2"/>` : '';
+  const font = total > 999 ? 10 : total > 99 ? 11.5 : 13;
+  const svg = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="display:block;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.35));overflow:visible">`
+    + `<circle cx="${mid}" cy="${mid}" r="${mid - 0.5}" fill="#fff"/>`
+    + `<g transform="rotate(-90 ${mid} ${mid})">${arcs}</g>`
+    + halo
+    + `<text x="${mid}" y="${mid}" text-anchor="middle" dominant-baseline="central" font-size="${font}" font-weight="700" fill="${INK}" font-family="system-ui,sans-serif">${total}</text>`
+    + '</svg>';
   return L.divIcon({
     className: 'ins-cluster-icon',
-    html: `<div style="width:${size}px;height:${size}px;background:${bg};border:${border};border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:${count > 99 ? 12 : 14}px;box-shadow:0 2px 8px rgba(0,0,0,0.3);">${count}</div>`,
+    html: svg,
     iconSize: [size, size],
-    iconAnchor: [size / 2, size / 2],
+    iconAnchor: [mid, mid],
   });
+}
+
+type SourceMarker = L.Marker & { _insId?: number; _color?: string };
+
+// ─── Legend ────────────────────────────────────────
+// Identity is never colour-alone: the legend names every source, shows how many
+// points it has in the current result, and doubles as a one-click source filter
+// (it drives the same filter as the "Source" dropdown in the sidebar).
+
+function MapLegend({
+  items,
+  activeId,
+  onToggle,
+}: {
+  items: MapLegendItem[];
+  activeId: string | null;
+  onToggle?: (id: string | null) => void;
+}) {
+  if (items.length < 2) return null;
+  return (
+    <div className="map-legend" role="group" aria-label="Inscription sources">
+      <div className="map-legend-title">Sources</div>
+      {items.map((item) => {
+        const dimmed = activeId != null && activeId !== item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            className={`map-legend-row${activeId === item.id ? ' is-active' : ''}${dimmed ? ' is-dimmed' : ''}`}
+            aria-pressed={activeId === item.id}
+            title={activeId === item.id ? 'Show all sources' : `Show only ${item.name}`}
+            onClick={() => onToggle?.(activeId === item.id ? null : item.id)}
+          >
+            <span className="map-legend-dot" style={{ background: item.color }} aria-hidden="true" />
+            <span className="map-legend-name">{item.name}</span>
+            <span className="map-legend-count">{item.count}</span>
+          </button>
+        );
+      })}
+      {activeId != null && (
+        <button type="button" className="map-legend-reset" onClick={() => onToggle?.(null)}>
+          Show all sources
+        </button>
+      )}
+    </div>
+  );
 }
 
 // ─── Cluster layer (imperative leaflet.markercluster) ──────────────
@@ -72,10 +154,13 @@ function InscriptionClusterLayer({
   points,
   selectedId,
   onSelect,
+  colorOrder,
 }: {
   points: MapInscriptionPoint[];
   selectedId: number | null;
   onSelect: (id: number) => void;
+  /** Source colours in legend order — fixes where each colour sits around a donut. */
+  colorOrder: string[];
 }) {
   const map = useMap();
   const groupRef = useRef<L.MarkerClusterGroup | null>(null);
@@ -83,8 +168,16 @@ function InscriptionClusterLayer({
   // Keep the latest selection/callback without rebuilding markers.
   const selectedIdRef = useRef<number | null>(selectedId);
   const onSelectRef = useRef(onSelect);
+  const colorOrderRef = useRef(colorOrder);
   selectedIdRef.current = selectedId;
   onSelectRef.current = onSelect;
+
+  // Source colours usually arrive after the first markers: keep the donut order
+  // current and redraw the clusters when it changes.
+  useEffect(() => {
+    colorOrderRef.current = colorOrder;
+    groupRef.current?.refreshClusters();
+  }, [colorOrder]);
 
   // Create the cluster group once.
   useEffect(() => {
@@ -95,10 +188,14 @@ function InscriptionClusterLayer({
       zoomToBoundsOnClick: true,       // cluster click → zoom to its bounds
       iconCreateFunction: (cluster) => {
         const sel = selectedIdRef.current;
-        const hasSelected =
-          sel != null &&
-          cluster.getAllChildMarkers().some((m) => (m as L.Marker & { _insId?: number })._insId === sel);
-        return clusterDivIcon(cluster.getChildCount(), hasSelected);
+        const counts = new Map<string, number>();
+        let hasSelected = false;
+        for (const child of cluster.getAllChildMarkers() as SourceMarker[]) {
+          const col = child._color ?? NEUTRAL_MARKER;
+          counts.set(col, (counts.get(col) ?? 0) + 1);
+          if (sel != null && child._insId === sel) hasSelected = true;
+        }
+        return clusterDivIcon(counts, colorOrderRef.current, hasSelected);
       },
     });
     map.addLayer(group);
@@ -119,9 +216,10 @@ function InscriptionClusterLayer({
     for (const p of points) {
       const selected = p.id === selectedIdRef.current;
       const marker = L.marker([p.lat, p.lng], {
-        icon: markerDivIcon(selected),
-      }) as L.Marker & { _insId?: number };
+        icon: markerDivIcon(selected, p.color),
+      }) as SourceMarker;
       marker._insId = p.id;
+      marker._color = p.color;
       marker.bindTooltip(p.subtitle ? `${p.title}` : p.title, {
         direction: 'top',
         offset: [0, -8],
@@ -143,8 +241,8 @@ function InscriptionClusterLayer({
     const group = groupRef.current;
     if (!group) return;
 
-    // Reset every icon, then mark the selected one.
-    markersRef.current.forEach((m, id) => m.setIcon(markerDivIcon(id === selectedId)));
+    // Reset every icon, then mark the selected one (each keeps its source colour).
+    markersRef.current.forEach((m, id) => m.setIcon(markerDivIcon(id === selectedId, (m as SourceMarker)._color)));
     group.refreshClusters();
 
     if (selectedId == null) {
@@ -158,7 +256,7 @@ function InscriptionClusterLayer({
     // zoomToShowLayer reveals the marker (declustering / spiderfying only as
     // much as needed) and is a no-op zoom when it is already visible.
     group.zoomToShowLayer(marker, () => {
-      marker.setIcon(markerDivIcon(true));
+      marker.setIcon(markerDivIcon(true, (marker as SourceMarker)._color));
       map.panTo(marker.getLatLng(), { animate: true });
       // Co-located inscriptions (e.g. all of Gandzasar) never decluster by
       // zoom alone — fan the cluster out so the highlighted dot is visible.
@@ -184,6 +282,10 @@ interface MapViewProps {
   zoom?: number;
   scrollWheelZoom?: boolean;
   interactive?: boolean;
+  /** Data sources for the legend + donut order. Fewer than two → no legend. */
+  legend?: MapLegendItem[];
+  activeSourceId?: string | null;
+  onToggleSource?: (id: string | null) => void;
 }
 
 // ─── Main MapView ──────────────────────────────────
@@ -198,8 +300,14 @@ export function MapView({
   zoom = 9,
   scrollWheelZoom = true,
   interactive = true,
+  legend = [],
+  activeSourceId = null,
+  onToggleSource,
 }: MapViewProps) {
   const handleSelect = onSelect ?? (() => {});
+  // Stable identity: only a real change of colours re-runs the cluster redraw.
+  const colorOrderKey = legend.map((l) => l.color).join(',');
+  const colorOrder = useMemo(() => (colorOrderKey ? colorOrderKey.split(',') : []), [colorOrderKey]);
 
   if (error) {
     return (
@@ -268,8 +376,11 @@ export function MapView({
           points={points}
           selectedId={selectedId}
           onSelect={handleSelect}
+          colorOrder={colorOrder}
         />
       </MapContainer>
+
+      <MapLegend items={legend} activeId={activeSourceId} onToggle={onToggleSource} />
     </div>
   );
 }

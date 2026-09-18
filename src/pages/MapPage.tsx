@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MapView } from '../components/Map';
-import type { MapInscriptionPoint } from '../components/Map';
+import type { MapInscriptionPoint, MapLegendItem } from '../components/Map';
 import { FilterPanel, InscriptionList, InscriptionPanel } from '../components/Panels';
 import {
   useInscriptionsQuery,
@@ -11,6 +11,7 @@ import {
 } from '../hooks/queries';
 import { useFilterState } from '../hooks/useFilterState';
 import { buildMonumentOptions } from '../utils/monumentOptions';
+import { buildSourceStyles, colorOf } from '../utils/sourceColors';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import '../components/Layout/AppLayout.css';
@@ -83,6 +84,10 @@ export function MapPage() {
   const { data: hierarchy } = usePlaceHierarchyQuery();
   const monumentOptions = useMemo(() => buildMonumentOptions(hierarchy), [hierarchy]);
 
+  // Every source owns one colour (assigned by the backend); markers, donut
+  // clusters, the legend and the list badges all read from this one table.
+  const sourceStyles = useMemo(() => buildSourceStyles(authorityData.sources), [authorityData.sources]);
+
   // Build the map points from the filtered inscriptions (skip coordinate-less ones).
   const points = useMemo<MapInscriptionPoint[]>(() => {
     const out: MapInscriptionPoint[] = [];
@@ -99,10 +104,35 @@ export function MapPage() {
         lng: ins.longitude,
         title,
         subtitle: subtitle || undefined,
+        color: colorOf(sourceStyles, ins.source_xml_id),
       });
     }
     return out;
-  }, [inscriptions, getText]);
+  }, [inscriptions, getText, sourceStyles]);
+
+  // Legend rows: how many of the CURRENT result belong to each source. With a
+  // source filter on, the other sources show their overall totals (dimmed) so the
+  // legend still says what a click would bring back.
+  const activeSourceId = filterState.filters.source__xml_id ?? null;
+  const legend = useMemo<MapLegendItem[]>(() => {
+    const inResult = new Map<string, number>();
+    for (const ins of inscriptions) {
+      if (ins.source_xml_id) inResult.set(ins.source_xml_id, (inResult.get(ins.source_xml_id) ?? 0) + 1);
+    }
+    return sourceStyles.map((s) => ({
+      id: s.xmlId,
+      name: s.name,
+      color: s.color,
+      count: activeSourceId && activeSourceId !== s.xmlId ? s.total : inResult.get(s.xmlId) ?? 0,
+    }));
+  }, [inscriptions, sourceStyles, activeSourceId]);
+
+  const handleToggleSource = useCallback(
+    (id: string | null) => {
+      filterState.updateFilters({ ...filterState.filters, source__xml_id: id ?? undefined });
+    },
+    [filterState]
+  );
 
   const hiddenCount = inscriptions.length - points.length;
 
@@ -153,6 +183,7 @@ export function MapPage() {
           />
           <InscriptionList
             inscriptions={inscriptions}
+            sourceStyles={sourceStyles}
             selectedId={selectedInscriptionId}
             onSelect={handleSelect}
             loading={inscriptionsLoading}
@@ -171,6 +202,9 @@ export function MapPage() {
           error={inscriptionsError?.message ?? null}
           center={initialFocus.center ?? undefined}
           zoom={initialFocus.center ? 14 : undefined}
+          legend={legend}
+          activeSourceId={activeSourceId}
+          onToggleSource={handleToggleSource}
         />
         {hiddenCount > 0 && (
           <div className="map-hidden-badge">

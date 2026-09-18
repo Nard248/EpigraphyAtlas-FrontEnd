@@ -239,6 +239,7 @@ export interface ApiSourceListItem {
   id: number;
   xml_id: string;   // SRC_ARMEPIDOC | SRC_COMMUNITY_NAREK_C | …
   name: string;
+  color: string;    // map marker colour (#rrggbb), assigned once by the backend; may be ''
 }
 
 export interface ApiSource extends ApiSourceListItem {

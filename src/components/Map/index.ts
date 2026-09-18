@@ -1,3 +1,3 @@
 export { MapView } from './MapView';
-export type { MapInscriptionPoint } from './MapView';
+export type { MapInscriptionPoint, MapLegendItem } from './MapView';
 export { PrecisionIndicator } from './PrecisionIndicator';

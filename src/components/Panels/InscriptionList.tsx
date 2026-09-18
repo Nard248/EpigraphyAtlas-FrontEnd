@@ -1,10 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { useLanguage, useLocalizedText } from '../../context/LanguageContext';
 import type { ApiInscriptionListItem } from '../../api';
+import { colorOf, type SourceStyle } from '../../utils/sourceColors';
 import './InscriptionList.css';
 
 interface InscriptionListProps {
   inscriptions: ApiInscriptionListItem[];
+  /** Source → colour table, so a list badge matches its marker on the map. */
+  sourceStyles?: SourceStyle[];
   selectedId: number | null;
   onSelect: (id: number) => void;
   loading?: boolean;
@@ -13,6 +16,7 @@ interface InscriptionListProps {
 
 export function InscriptionList({
   inscriptions,
+  sourceStyles = [],
   selectedId,
   onSelect,
   loading = false,
@@ -101,7 +105,14 @@ export function InscriptionList({
                 <span className="inscription-location">{inscription.place_name}</span>
               )}
               {inscription.source_name && (
-                <span className="inscription-source" title="Source">{inscription.source_name}</span>
+                <span className="inscription-source" title="Source">
+                  <span
+                    className="inscription-source-dot"
+                    style={{ background: colorOf(sourceStyles, inscription.source_xml_id) }}
+                    aria-hidden="true"
+                  />
+                  {inscription.source_name}
+                </span>
               )}
               {!hasCoords && (
                 <span className="inscription-no-location" title="No geographic coordinates">
