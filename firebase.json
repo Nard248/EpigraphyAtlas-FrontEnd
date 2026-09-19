@@ -7,10 +7,37 @@
       "**/node_modules/**"
     ],
     "cleanUrls": true,
+    "trailingSlash": false,
+    "redirects": [
+      { "source": "/inscription/:id", "destination": "/inscriptions/:id", "type": 301 }
+    ],
     "rewrites": [
+      { "source": "/admin", "destination": "/app.html" },
+      { "source": "/admin/**", "destination": "/app.html" },
+      { "source": "/inscriptions/**", "destination": "/app.html" },
+      { "source": "/indices", "destination": "/app.html" },
+      { "source": "/indices/**", "destination": "/app.html" }
+    ],
+    "headers": [
       {
-        "source": "**",
-        "destination": "/index.html"
+        "source": "/inscriptions/*.xml",
+        "headers": [
+          { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
+          { "key": "Access-Control-Allow-Origin", "value": "*" },
+          { "key": "X-Robots-Tag", "value": "noindex" }
+        ]
+      },
+      {
+        "source": "/sitemap.xml",
+        "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+      },
+      {
+        "source": "/assets/**",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      },
+      {
+        "source": "/app",
+        "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
       }
     ]
   }

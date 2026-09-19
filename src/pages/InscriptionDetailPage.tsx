@@ -1,9 +1,11 @@
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, Navigate, useLocation } from 'react-router-dom';
 import { Container, PageHeader } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useInscriptionQuery, useInscriptionsQuery } from '../hooks/queries';
-import { ImageGallery, InscriptionTextTabs } from '../components/Panels';
+import { useDocumentHead } from '../hooks/useDocumentHead';
+import { CitationPanel, ImageGallery, InscriptionTextTabs } from '../components/Panels';
 import { mapApiDetailToInscription } from '../utils/mappers';
+import { inscriptionPath, mapPath } from '../utils/permalink';
 import './InscriptionDetailPage.css';
 
 /**
@@ -29,15 +31,38 @@ export function InscriptionDetailPage() {
   // Map API data to our internal type
   const inscription = apiInscription ? mapApiDetailToInscription(apiInscription) : null;
 
-  // Prev/Next navigation across the whole collection, ordered by xml_id.
-  const { data: listData } = useInscriptionsQuery({ page_size: 500 });
+  // Prev/Next navigation across the whole collection, ordered by xml_id (the API caps
+  // page_size at 1000; the corpus has 657 records).
+  const { data: listData } = useInscriptionsQuery({ page_size: 1000 });
   const ordered = [...(listData?.results ?? [])].sort((a, b) =>
     (a.xml_id || '').localeCompare(b.xml_id || '')
   );
-  const currentIndex = ordered.findIndex((it) => String(it.id) === String(id));
+  const currentIndex = apiInscription
+    ? ordered.findIndex((it) => it.xml_id === apiInscription.xml_id)
+    : -1;
   const prevItem = currentIndex > 0 ? ordered[currentIndex - 1] : null;
   const nextItem =
     currentIndex >= 0 && currentIndex < ordered.length - 1 ? ordered[currentIndex + 1] : null;
+
+  const location = useLocation();
+  const headTitle = inscription
+    ? `${inscription.xmlId}: ${getText(inscription.title).replace(/[\s.]+$/, '') || 'Inscription'}`
+    : undefined;
+  useDocumentHead({
+    title: headTitle ?? (error ? 'Inscription not found' : undefined),
+    description: inscription
+      ? [getText(inscription.title), inscription.location.locationDisplay, inscription.date.displayText]
+          .filter(Boolean).join(' · ')
+      : undefined,
+    canonicalPath: apiInscription ? inscriptionPath(apiInscription.xml_id) : undefined,
+    noindex: !!error,
+  });
+
+  // One address per record: a legacy numeric id, another letter case or a former
+  // identifier is replaced by the permanent one.
+  if (apiInscription && id !== apiInscription.xml_id) {
+    return <Navigate replace to={`${inscriptionPath(apiInscription.xml_id)}${location.search}${location.hash}`} />;
+  }
 
   if (loading) {
     return (
@@ -112,13 +137,13 @@ export function InscriptionDetailPage() {
         actions={
           <div className="detail-actions">
             <PrevNextButton
-              to={prevItem ? `/inscriptions/${prevItem.id}` : null}
+              to={prevItem ? inscriptionPath(prevItem.xml_id) : null}
               label={getText({ en: 'Previous', hy: 'Previous' })}
               title={prevItem?.xml_id}
               direction="prev"
             />
             <PrevNextButton
-              to={nextItem ? `/inscriptions/${nextItem.id}` : null}
+              to={nextItem ? inscriptionPath(nextItem.xml_id) : null}
               label={getText({ en: 'Next', hy: 'Next' })}
               title={nextItem?.xml_id}
               direction="next"
@@ -354,7 +379,7 @@ export function InscriptionDetailPage() {
               {inscription.coordinates && (
                 <div style={{ marginTop: 'var(--space-4)' }}>
                   <Link
-                    to={`/map?inscription=${id}&lat=${inscription.coordinates.lat}&lng=${inscription.coordinates.lng}`}
+                    to={`${mapPath(inscription.xmlId)}&lat=${inscription.coordinates.lat}&lng=${inscription.coordinates.lng}`}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -377,6 +402,8 @@ export function InscriptionDetailPage() {
                 </div>
               )}
             </div>
+
+            {apiInscription && <CitationPanel inscription={apiInscription} />}
 
             {/* Commentary */}
             {inscription.commentary && (
@@ -437,7 +464,7 @@ export function InscriptionDetailPage() {
                       {bib.author && <span>{bib.author}. </span>}
                       {bib.title && <em>{bib.title}</em>}
                       {bib.datePublished && <span> ({bib.datePublished})</span>}
-                      {bib.citedPage && <span>, {bib.citedPage}</span>}
+                      {bib.citedPage && <span>, {bib.citedPage.replace(/^[\s,;]+/, '')}</span>}
                     </li>
                   ))}
                 </ul>

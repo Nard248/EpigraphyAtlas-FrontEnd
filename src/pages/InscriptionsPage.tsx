@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Container, PageHeader } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
+import { useDocumentHead } from '../hooks/useDocumentHead';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
   useInscriptionsQuery,
@@ -12,11 +13,17 @@ import { buildMonumentOptions } from '../utils/monumentOptions';
 import { buildSourceStyles, colorOf } from '../utils/sourceColors';
 import type { ApiInscriptionFilters } from '../api';
 import './InscriptionsPage.css';
+import { inscriptionPath } from '../utils/permalink';
 
 type ViewMode = 'cards' | 'table';
 
 export function InscriptionsPage() {
   const getText = useLocalizedText();
+  useDocumentHead({
+    title: 'Inscriptions',
+    description: 'Every inscription in the Artsakh Epigraphy Atlas, with search and filters by place, monument, type and date.',
+    canonicalPath: '/inscriptions',
+  });
   const isSmallPhone = useMediaQuery('(max-width: 480px)');
   const [viewMode, setViewMode] = useState<ViewMode>('cards');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -427,7 +434,7 @@ export function InscriptionsPage() {
                 {inscriptions.map((inscription) => (
                   <Link
                     key={inscription.id}
-                    to={`/inscriptions/${inscription.id}`}
+                    to={inscriptionPath(inscription.xml_id)}
                     style={{
                       display: 'block',
                       backgroundColor: 'var(--color-bg-card)',
@@ -561,7 +568,7 @@ export function InscriptionsPage() {
                       <tr key={inscription.id}>
                         <td>
                           <Link
-                            to={`/inscriptions/${inscription.id}`}
+                            to={inscriptionPath(inscription.xml_id)}
                             style={{
                               color: 'var(--color-primary)',
                               fontWeight: 'var(--font-medium)',

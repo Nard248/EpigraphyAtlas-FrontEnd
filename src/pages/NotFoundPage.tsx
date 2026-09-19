@@ -1,9 +1,11 @@
 import { Link } from 'react-router-dom';
 import { Container } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
+import { useDocumentHead } from '../hooks/useDocumentHead';
 
 export function NotFoundPage() {
   const getText = useLocalizedText();
+  useDocumentHead({ title: 'Page not found', noindex: true });
 
   return (
     <div style={{

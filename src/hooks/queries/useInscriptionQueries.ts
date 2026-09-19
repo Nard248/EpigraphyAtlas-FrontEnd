@@ -2,6 +2,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query';
 import { api } from '../../api';
 import type { ApiInscriptionFilters } from '../../api';
 import { queryKeys } from './keys';
+import { prerenderedAt, prerenderedInscription } from '../../utils/prerendered';
 
 export function useInscriptionsQuery(filters: ApiInscriptionFilters = {}) {
   return useQuery({
@@ -18,5 +19,8 @@ export function useInscriptionQuery(id: number | string | null) {
     queryFn: () => api.getInscription(id!),
     enabled: id !== null,
     staleTime: 5 * 60 * 1000,
+    // a static record page carries the record: start from it, refresh in the background
+    initialData: () => prerenderedInscription(id),
+    initialDataUpdatedAt: prerenderedAt,
   });
 }

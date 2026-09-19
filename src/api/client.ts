@@ -166,8 +166,9 @@ class EpigraphyAPI {
     return this.fetch(`/inscriptions/${queryString}`);
   }
 
+  /** `id` is the permanent identifier (ART0042); numeric database ids still resolve. */
   async getInscription(id: number | string): Promise<ApiInscriptionDetail> {
-    return this.fetch(`/inscriptions/${id}/`);
+    return this.fetch(`/inscriptions/${encodeURIComponent(String(id))}/`);
   }
 
   async getInscriptionImages(id: number | string): Promise<ApiInscriptionImage[]> {
@@ -183,7 +184,12 @@ class EpigraphyAPI {
   }
 
   getInscriptionTeiUrl(id: number | string): string {
-    return `${this.baseUrl}/inscriptions/${id}/tei/`;
+    return `${this.baseUrl}/inscriptions/${encodeURIComponent(String(id))}/tei/`;
+  }
+
+  /** The whole corpus as one zip of TEI files with a manifest (always current). */
+  getTeiCorpusUrl(): string {
+    return `${this.baseUrl}/inscriptions/tei-corpus/`;
   }
 
   // ==================== Map Data ====================

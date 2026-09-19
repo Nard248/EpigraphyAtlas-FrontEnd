@@ -6,6 +6,11 @@ on:
   push:
     branches:
       - main
+  # Rebuild nightly so the static record pages, TEI files and sitemap follow edits made in
+  # the admin panel (the build reads the live API).
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest

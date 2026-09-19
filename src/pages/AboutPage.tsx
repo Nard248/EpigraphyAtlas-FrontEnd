@@ -1,10 +1,18 @@
 import { Container, PageHeader } from '../components/Layout';
+import { api } from '../api';
 import { useLocalizedText } from '../context/LanguageContext';
+import { useDocumentHead } from '../hooks/useDocumentHead';
 import { PartnerLogos } from '../components/Partners/PartnerLogos';
 import '../styles/components/about.css';
 
 export function AboutPage() {
   const getText = useLocalizedText();
+  // /about/team and /about/methodology show this same page, so they share its address
+  useDocumentHead({
+    title: 'About the project',
+    description: 'About the Artsakh Epigraphy Atlas: the project, its method, partners and licence.',
+    canonicalPath: '/about',
+  });
 
   return (
     <div className="about-page">
@@ -230,6 +238,42 @@ export function AboutPage() {
                 </a>
               </div>
             </div>
+          </section>
+
+          {/* Data, identifiers and citation */}
+          <section className="about-section" id="data">
+            <h2 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: 'var(--text-2xl)',
+              fontWeight: 'var(--font-bold)',
+              marginBottom: 'var(--space-4)',
+              color: 'var(--color-text)',
+            }}>
+              {getText({ en: 'Data, identifiers and citation', hy: 'Տվյալներ, նույնացուցիչներ և հղում' })}
+            </h2>
+            <ul style={{
+              fontSize: 'var(--text-lg)',
+              lineHeight: 'var(--leading-relaxed)',
+              color: 'var(--color-text-light)',
+              paddingLeft: '1.2em',
+              display: 'grid',
+              gap: 'var(--space-2)',
+            }}>
+              <li>
+                Every record has a permanent identifier (e.g. <code>ART0042</code>, <code>DHV5_0042</code>) and a
+                permanent address, <code>armenianepigraphy.com/inscriptions/&lt;identifier&gt;</code>. Identifiers are
+                never renumbered or reused: a renamed record keeps answering at its old identifier, and a withdrawn one
+                keeps its identifier reserved.
+              </li>
+              <li>
+                Each record page gives a suggested citation, the date the record was last revised, and its
+                TEI/EpiDoc file (<code>/inscriptions/&lt;identifier&gt;.xml</code>).
+              </li>
+              <li>
+                <a href={api.getTeiCorpusUrl()} style={{ color: 'var(--color-primary)' }}>Download the whole corpus</a>{' '}
+                as TEI/EpiDoc (a zip with one file per record, a manifest, the licence and a citation file).
+              </li>
+            </ul>
           </section>
 
           {/* Licensing */}

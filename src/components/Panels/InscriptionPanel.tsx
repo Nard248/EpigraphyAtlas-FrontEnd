@@ -8,6 +8,7 @@ import { PrecisionIndicator } from '../Map/PrecisionIndicator';
 import { mapApiImageToInscriptionImage } from '../../utils/mappers';
 import { determineCoordinatePrecision } from '../../utils/coordinates';
 import './InscriptionPanel.css';
+import { inscriptionPath } from '../../utils/permalink';
 
 interface InscriptionPanelProps {
   inscription: ApiInscriptionDetail | null;
@@ -270,7 +271,7 @@ export function InscriptionPanel({
         {/* View full detail link */}
         <div className="panel-footer">
           <Link
-            to={`/inscriptions/${inscription.id}`}
+            to={inscriptionPath(inscription.xml_id)}
             className="view-full-detail-link"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

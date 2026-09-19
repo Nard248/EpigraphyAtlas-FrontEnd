@@ -8,3 +8,4 @@ export { InscriptionTextTabs } from './InscriptionTextTabs';
 export { InscriptionTextModal } from './InscriptionTextModal';
 export { ImageGallery } from './ImageGallery';
 export { LineNumberedText } from './LineNumberedText';
+export { CitationPanel } from './CitationPanel';

@@ -1,7 +1,9 @@
 import { lazy, Suspense } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { LanguageProvider, useLocalizedText } from './context/LanguageContext';
 import { RootLayout, Navbar, Container, PageHeader } from './components/Layout';
+import { useDocumentHead } from './hooks/useDocumentHead';
+import { inscriptionPath } from './utils/permalink';
 import {
   HomePage,
   InscriptionsPage,
@@ -41,6 +43,8 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/inscriptions" element={<InscriptionsPage />} />
           <Route path="/inscriptions/:id" element={<InscriptionDetailPage />} />
+          {/* singular form some citations use; the hosting also answers it with a 301 */}
+          <Route path="/inscription/:id" element={<SingularInscriptionRedirect />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="/about/team" element={<AboutPage />} />
           <Route path="/about/methodology" element={<AboutPage />} />
@@ -71,11 +75,17 @@ function MapLayout() {
   );
 }
 
+function SingularInscriptionRedirect() {
+  const { id = '' } = useParams<{ id: string }>();
+  return <Navigate replace to={inscriptionPath(id)} />;
+}
+
 /**
  * Placeholder page for routes not yet implemented
  */
 function PlaceholderPage({ title }: { title: string }) {
   const getText = useLocalizedText();
+  useDocumentHead({ title, noindex: true });
 
   return (
     <div>

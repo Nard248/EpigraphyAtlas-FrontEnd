@@ -14,6 +14,8 @@ import { buildMonumentOptions } from '../utils/monumentOptions';
 import { buildSourceStyles, colorOf } from '../utils/sourceColors';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useDocumentHead } from '../hooks/useDocumentHead';
+import { isLegacyNumericId } from '../utils/permalink';
 import '../components/Layout/AppLayout.css';
 import './MapPage.css';
 
@@ -24,18 +26,26 @@ import './MapPage.css';
  * - The map plots one clustered marker per inscription, positioned at the
  *   inscription's coordinate (monument fallback is already applied server-side).
  * - The marker set mirrors the filtered inscription list, so map and list agree.
- * - `selectedInscriptionId` is the single source of selection truth: the
- *   highlighted marker and the right-hand detail panel are always the same
- *   inscription, whether it was chosen on the map or in the list.
+ * - The address is the single source of selection truth: `?inscription=ART0042`.
+ *   The highlighted marker and the right-hand detail panel are always that
+ *   inscription, whether it was chosen on the map or in the list, and the
+ *   address can be copied, bookmarked or cited. Selecting replaces the history
+ *   entry, so Back leaves the map instead of stepping through every click.
  */
 export function MapPage() {
   const getText = useLocalizedText();
 
-  // Deep link support: /map?inscription=<id>&lat=..&lng=.. (from "View on Map")
-  // pre-selects the inscription (highlight ring + panel) and centers the map.
-  const [searchParams] = useSearchParams();
+  useDocumentHead({
+    title: 'Map',
+    description: 'Map of the inscriptions of Artsakh: every record placed at its monument or settlement, coloured by source.',
+    canonicalPath: '/map',
+  });
+
+  // Deep link: /map?inscription=ART0042[&lat=..&lng=..] selects the inscription
+  // (highlight ring + panel); lat/lng, when given, also center the map.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedParam = searchParams.get('inscription') || null;
   const [initialFocus] = useState(() => {
-    const idParam = Number(searchParams.get('inscription'));
     // Both params must be present and non-empty: Number('') and Number(null)
     // are 0 (finite), so a missing lng would otherwise center the map at
     // longitude 0. Validate against the Caucasus bounding box too.
@@ -49,14 +59,9 @@ export function MapPage() {
       Number.isFinite(lat) && Number.isFinite(lng) &&
       lat >= 38 && lat <= 42 && lng >= 43 && lng <= 48;
     return {
-      inscriptionId: Number.isInteger(idParam) && idParam > 0 ? idParam : null,
       center: hasValidCenter ? ([lat, lng] as [number, number]) : null,
     };
   });
-
-  const [selectedInscriptionId, setSelectedInscriptionId] = useState<number | null>(
-    initialFocus.inscriptionId
-  );
   const isMobile = useMediaQuery('(max-width: 768px)');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -72,11 +77,39 @@ export function MapPage() {
 
   const inscriptions = useMemo(() => inscriptionsData?.results ?? [], [inscriptionsData]);
 
+  // The selected row in the loaded result: by identifier, or by a pre-identifier numeric id.
+  const selectedRow = useMemo(() => {
+    if (!selectedParam) return null;
+    if (isLegacyNumericId(selectedParam)) return inscriptions.find((i) => i.id === Number(selectedParam)) ?? null;
+    const wanted = selectedParam.toLowerCase();
+    return inscriptions.find((i) => i.xml_id.toLowerCase() === wanted) ?? null;
+  }, [selectedParam, inscriptions]);
+  const selectedInscriptionId = selectedRow?.id ?? null;
+
+  const setSelection = useCallback(
+    (xmlId: string | null) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (xmlId) next.set('inscription', xmlId);
+          else next.delete('inscription');
+          // the centre belonged to the inscription the link was made for
+          next.delete('lat');
+          next.delete('lng');
+          return next;
+        },
+        { replace: true }
+      );
+    },
+    [setSearchParams]
+  );
+
+  // The panel loads by the identifier straight from the address, before the list arrives.
   const {
     data: selectedInscription,
     isLoading: inscriptionLoading,
     error: inscriptionError,
-  } = useInscriptionQuery(selectedInscriptionId);
+  } = useInscriptionQuery(selectedParam);
 
   const { data: authorityData, loading: authorityLoading } = useAuthorityDataQuery();
 
@@ -138,21 +171,25 @@ export function MapPage() {
 
   // Keep selection consistent with the map: if the selected inscription is
   // filtered out of the current result set, drop the selection so the panel and
-  // the map highlight never point at something that isn't shown.
+  // the map highlight never point at something that isn't shown. A legacy numeric
+  // id in the address is replaced by the permanent identifier.
   useEffect(() => {
-    if (selectedInscriptionId == null || inscriptionsLoading) return;
-    if (!inscriptions.some((i) => i.id === selectedInscriptionId)) {
-      setSelectedInscriptionId(null);
-    }
-  }, [inscriptions, inscriptionsLoading, selectedInscriptionId]);
+    if (!selectedParam || inscriptionsLoading || !inscriptionsData) return;
+    if (!selectedRow) setSelection(null);
+    else if (selectedRow.xml_id !== selectedParam) setSelection(selectedRow.xml_id);
+  }, [selectedParam, selectedRow, inscriptionsLoading, inscriptionsData, setSelection]);
 
-  const handleSelect = useCallback((id: number) => {
-    setSelectedInscriptionId(id);
-  }, []);
+  const handleSelect = useCallback(
+    (id: number) => {
+      const row = inscriptions.find((i) => i.id === id);
+      if (row) setSelection(row.xml_id);
+    },
+    [inscriptions, setSelection]
+  );
 
   const handleClosePanel = useCallback(() => {
-    setSelectedInscriptionId(null);
-  }, []);
+    setSelection(null);
+  }, [setSelection]);
 
   return (
     <div className="map-page-layout">
@@ -214,7 +251,7 @@ export function MapPage() {
       </main>
 
       {/* Detail panel — the selected inscription (always matches the map highlight) */}
-      {selectedInscriptionId !== null && (
+      {selectedParam !== null && (
         <aside className="map-detail-panel">
           <InscriptionPanel
             inscription={selectedInscription ?? null}

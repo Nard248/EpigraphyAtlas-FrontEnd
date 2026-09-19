@@ -371,12 +371,27 @@ export interface ApiInscriptionListItem {
   source_name: string | null;
 }
 
-// Inscription detail (full, from /api/inscriptions/:id/)
+export interface ApiLicence {
+  name: string;
+  url: string;
+  /** Rights statement for the images, which the text licence does not cover */
+  images: string;
+}
+
+// Inscription detail (full, from /api/inscriptions/:id/ — :id is the identifier, e.g. ART0042)
 export interface ApiInscriptionDetail {
   id: number;
   xml_id: string;
   title_en: string;
   title_hy: string;
+
+  // Publication: permanent address, the TEI published next to it, suggested citation, licence.
+  // Optional so a client built before the backend deploy keeps compiling against old responses.
+  permalink?: string;
+  tei_url?: string;
+  citation?: string;
+  licence?: ApiLicence;
+  former_identifiers?: string[];
 
   // FK IDs (writable)
   monument: number | null;

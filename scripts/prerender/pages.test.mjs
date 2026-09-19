@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import { citedPage, clip, esc, longDate, scriptJson } from './html.mjs';
+import {
+  bibliographyText, homePage, inscriptionPage, listPage, notFoundPage, redirectPage, renderPage, robots, sitemap, titleOf,
+} from './pages.mjs';
+
+const SITE = 'https://armenianepigraphy.com';
+const SHELL = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Artsakh Epigraphy Atlas</title>
+    <meta name="description" content="Interactive atlas" />
+    <script type="module" crossorigin src="/assets/index-abc.js"></script>
+  </head>
+  <body>
+    <div id="root"></div>
+  </body>
+</html>`;
+
+const RECORD = {
+  id: 31,
+  xml_id: 'ART0001',
+  permalink: `${SITE}/inscriptions/ART0001`,
+  tei_url: `${SITE}/inscriptions/ART0001.xml`,
+  citation: `Artsakh Epigraphy Atlas, ART0001: “Donation of $& Ter Hovhannes”. Record last revised 19 September 2026. ${SITE}/inscriptions/ART0001`,
+  licence: { name: 'CC BY-NC-SA 4.0', url: 'https://creativecommons.org/licenses/by-nc-sa/4.0/', images: 'Images are not covered.' },
+  former_identifiers: ['ART0001-OLD'],
+  title_en: 'Donation of $& Ter Hovhannes </script><script>alert(1)</script>.',
+  title_hy: 'Տեր Հովհաննեսի նվիրատվական վիմագիրը.',
+  location_display: 'Gavit, Gandzasar, Vank',
+  latitude: 40.2233,
+  longitude: 46.7411,
+  date_text: 'Armenian year 720 (1271 CE)',
+  date_gregorian_int: 1271,
+  object_type_detail: { name_en: 'tympanum' },
+  monument_detail: { name_en: 'Gandzasar', monument_type_en: 'monastery' },
+  inscription_types_detail: [{ name_en: 'Donation' }],
+  scripts_detail: [],
+  dimensions_h: '158.00',
+  edition_html: '<div class="epidoc-edition"><span class="epidoc-lb">1</span>Թիւ</div>',
+  translation_en: 'In the year 720',
+  bibliography_citations: [{ bibliography_detail: { author: 'Orbeli', title: 'Inscriptions', date_published: '2016' }, cited_page: ', p. 19' }],
+  images: [{ image: 'https://x/a b.jpg', medium_url: 'https://x/m.jpg', photographer: 'A. H.', is_drawing: false }],
+  source_detail: { name: 'ArmEpiDoc' },
+  created_at: '2026-06-10T11:14:17Z',
+  updated_at: '2026-09-19T06:45:17Z',
+};
+
+function jsonLd(html) {
+  const m = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+  return JSON.parse(m[1]);
+}
+
+describe('html helpers', () => {
+  it('escapes markup and keeps JSON inside <script> inert', () => {
+    expect(esc('<a href="x">&\'')).toBe('&lt;a href=&quot;x&quot;&gt;&amp;&#39;');
+    const out = scriptJson({ t: '</script><b> ' });
+    expect(out).not.toContain('</script');
+    expect(JSON.parse(out).t).toBe('</script><b> ');
+  });
+
+  it('formats dates, clips, and cleans cited pages', () => {
+    expect(longDate('2026-09-19T23:59:00Z')).toBe('19 September 2026');
+    expect(clip('alpha beta gamma delta', 18)).toBe('alpha beta gamma…');
+    expect(citedPage(', p. 19')).toBe('p. 19');
+    expect(bibliographyText(RECORD.bibliography_citations[0])).toBe('Orbeli. Inscriptions (2016), p. 19');
+    expect(titleOf(RECORD, 'hy')).toBe('Տեր Հովհաննեսի նվիրատվական վիմագիրը');
+  });
+});
+
+describe('record page', () => {
+  const html = inscriptionPage(SHELL, RECORD, { site: SITE, builtAt: 1 });
+
+  it('has one canonical address and the tags citation managers read', () => {
+    expect(html.match(/rel="canonical"/g)).toHaveLength(1);
+    expect(html).toContain(`<link rel="canonical" href="${SITE}/inscriptions/ART0001" />`);
+    expect(html).toContain(`<link rel="alternate" type="application/tei+xml" title="TEI/EpiDoc" href="${SITE}/inscriptions/ART0001.xml" />`);
+    expect(html).toContain('<meta name="citation_publication_date" content="2026/06/10" />');
+    expect(html).toContain('<meta name="DC.identifier" content="ART0001" />');
+  });
+
+  it('never lets record text break out of the page ($ patterns, script tags)', () => {
+    expect(html).toContain('Donation of $&amp; Ter Hovhannes');
+    expect(html).not.toContain('<script>alert(1)</script>');
+    expect(html.match(/<script/g).length).toBe(3);   // app bundle, JSON-LD, embedded record
+  });
+
+  it('writes the record into #root with its text, bibliography and citation', () => {
+    const root = html.slice(html.indexOf('<div id="root">'));
+    for (const text of ['<span class="epidoc-lb">1</span>Թիւ', 'In the year 720', 'Orbeli. Inscriptions (2016), p. 19',
+      'Record last revised 19 September 2026', 'formerly ART0001-OLD', 'Dimensions (cm)</dt><dd>H 158',
+      'href="/map?inscription=ART0001"']) {
+      expect(root).toContain(text);
+    }
+  });
+
+  it('carries valid JSON-LD and the record for the app', () => {
+    const ld = jsonLd(html);
+    expect(ld['@type']).toBe('CreativeWork');
+    expect(ld.identifier).toBe('ART0001');
+    expect(ld.temporalCoverage).toBe('1271');
+    expect(ld.spatialCoverage.geo.latitude).toBe(40.2233);
+    expect(ld.encoding.contentUrl).toBe(`${SITE}/inscriptions/ART0001.xml`);
+    const data = JSON.parse(html.match(/<script type="application\/json" id="prerender-data">([\s\S]*?)<\/script>/)[1]);
+    expect(data.inscription.title_en).toBe(RECORD.title_en);
+  });
+
+  it('refuses a shell without the expected slots', () => {
+    expect(() => renderPage('<html><head></head><body></body></html>', { title: 't', description: 'd' })).toThrow(/index.html has no/);
+  });
+});
+
+describe('site pages', () => {
+  const rows = [{ xml_id: 'ART0001', title_en: 'A.', source_name: 'ArmEpiDoc', date_gregorian: '1271', display_date: 'Date unknown' },
+    { xml_id: 'DHV5_0042', title_en: 'B', source_name: 'Community Narek C.', date_gregorian: '1230', place_name: 'Kolatak' }];
+
+  it('home publishes the Dataset with its download', () => {
+    const ld = jsonLd(homePage(SHELL, rows, { site: SITE, corpusUrl: 'https://api/tei-corpus/', lastModified: '2026-09-19' }));
+    const dataset = ld['@graph'].find((n) => n['@type'] === 'Dataset');
+    expect(dataset.distribution[0].contentUrl).toBe('https://api/tei-corpus/');
+    expect(dataset.temporalCoverage).toBe('1230/1271');
+    expect(dataset.description.length).toBeGreaterThan(50);
+  });
+
+  it('the list links every record and hides "Date unknown"', () => {
+    const html = listPage(SHELL, rows, { site: SITE });
+    expect(html).toContain('<a href="/inscriptions/DHV5_0042">DHV5_0042</a>');
+    expect(html).not.toContain('Date unknown');
+  });
+
+  it('404 is noindex; redirects point permanently at the record', () => {
+    expect(notFoundPage(SHELL)).toContain('<meta name="robots" content="noindex" />');
+    const r = redirectPage('/inscriptions/ART0001', { site: SITE, xmlId: 'ART0001' });
+    expect(r).toContain('<meta http-equiv="refresh" content="0; url=/inscriptions/ART0001" />');
+    expect(r).toContain(`<link rel="canonical" href="${SITE}/inscriptions/ART0001" />`);
+  });
+
+  it('sitemap and robots', () => {
+    expect(sitemap([{ loc: `${SITE}/inscriptions/ART0001`, lastmod: '2026-09-19' }]))
+      .toContain(`<url><loc>${SITE}/inscriptions/ART0001</loc><lastmod>2026-09-19</lastmod></url>`);
+    expect(robots(SITE)).toBe(`User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  });
+});

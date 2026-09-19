@@ -1,14 +1,20 @@
 import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useLocalizedText } from '../context/LanguageContext';
+import { useDocumentHead } from '../hooks/useDocumentHead';
 import { Container } from '../components/Layout';
 import { useInscriptionsQuery } from '../hooks/queries';
 import { MapView } from '../components/Map';
 import type { MapInscriptionPoint } from '../components/Map';
 import './HomePage.css';
+import { inscriptionPath } from '../utils/permalink';
 
 export function HomePage() {
   const getText = useLocalizedText();
+  useDocumentHead({
+    description: 'A digital corpus of the Armenian inscriptions of Artsakh: editions, translations, photographs and a map, with a permanent address for every record.',
+    canonicalPath: '/',
+  });
   const navigate = useNavigate();
   const { data: inscriptionsData } = useInscriptionsQuery({ page_size: 4 });
   const inscriptions = inscriptionsData?.results ?? [];
@@ -229,7 +235,7 @@ export function HomePage() {
             {inscriptions.slice(0, 4).map((inscription, index) => (
               <Link
                 key={inscription.id}
-                to={`/inscriptions/${inscription.id}`}
+                to={inscriptionPath(inscription.xml_id)}
                 style={{
                   display: 'block',
                   backgroundColor: 'var(--color-bg-card)',
