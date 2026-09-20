@@ -95,3 +95,10 @@
 .auth-submit:hover {
   background: var(--color-primary-light);
 }
+
+.auth-note {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  text-align: center;
+}

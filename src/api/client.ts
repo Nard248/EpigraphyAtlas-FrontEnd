@@ -36,6 +36,55 @@ import type {
 // Get API base URL from environment
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api';
 
+/**
+ * The editor's token. Reading the atlas needs nothing; every write carries this header, and
+ * the backend refuses writes without a staff token. It lives in sessionStorage, so it is gone
+ * when the tab closes and is never written into the bundle.
+ */
+const TOKEN_KEY = 'atlas_admin_token';
+
+export function getAuthToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null) {
+  try {
+    if (token) sessionStorage.setItem(TOKEN_KEY, token);
+    else sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* private browsing: the session simply will not be remembered */
+  }
+}
+
+/** Raised when the server no longer accepts our token, so the panel can ask for sign-in again. */
+export const SIGNED_OUT_EVENT = 'atlas:signed-out';
+
+function forgetSession() {
+  if (!getAuthToken()) return;
+  setAuthToken(null);
+  try {
+    window.dispatchEvent(new CustomEvent(SIGNED_OUT_EVENT));
+  } catch {
+    /* no window (tests, SSR) */
+  }
+}
+
+function authHeaders(): Record<string, string> {
+  const token = getAuthToken();
+  return token ? { Authorization: `Token ${token}` } : {};
+}
+
+export interface AdminUser {
+  username: string;
+  name: string;
+  is_staff: boolean;
+  is_superuser: boolean;
+}
+
 export class ApiError extends Error {
   status: number;
   statusText: string;
@@ -64,12 +113,15 @@ class EpigraphyAPI {
       const response = await fetch(url, {
         headers: {
           'Content-Type': 'application/json',
+          ...authHeaders(),
           ...options.headers,
         },
         ...options,
       });
 
       if (!response.ok) {
+        // the token expired or was withdrawn while the editor was working
+        if (response.status === 401 && !endpoint.startsWith('/auth/login')) forgetSession();
         let errorMessage = `${response.status} ${response.statusText}`;
         let fieldErrors: Record<string, string[]> = {};
         try {
@@ -133,8 +185,9 @@ class EpigraphyAPI {
   /** DELETE an entity (returns 204 No Content) */
   async remove(endpoint: string, id: number): Promise<void> {
     const url = `${this.baseUrl}${endpoint}${id}/`;
-    const response = await fetch(url, { method: 'DELETE' });
+    const response = await fetch(url, { method: 'DELETE', headers: authHeaders() });
     if (!response.ok) {
+      if (response.status === 401) forgetSession();
       throw new ApiError(`Delete failed`, response.status, response.statusText);
     }
   }
@@ -144,9 +197,11 @@ class EpigraphyAPI {
     const url = `${this.baseUrl}${endpoint}`;
     const response = await fetch(url, {
       method: 'POST',
+      headers: authHeaders(),        // no Content-Type: the browser sets the multipart boundary
       body: formData,
     });
     if (!response.ok) {
+      if (response.status === 401) forgetSession();
       let fieldErrors: Record<string, string[]> = {};
       try {
         const errorData = await response.json();
@@ -155,6 +210,32 @@ class EpigraphyAPI {
       throw new ApiError('Upload failed', response.status, response.statusText, fieldErrors);
     }
     return response.json();
+  }
+
+  // ==================== Signing in (admin) ====================
+
+  /** Exchange a username and password for an editor's token. */
+  async login(username: string, password: string): Promise<{ token: string; user: AdminUser }> {
+    const result = await this.fetch<{ token: string; user: AdminUser }>('/auth/login/', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+    setAuthToken(result.token);
+    return result;
+  }
+
+  /** Destroy the token on the server, then forget it here. */
+  async logout(): Promise<void> {
+    try {
+      if (getAuthToken()) await this.fetch('/auth/logout/', { method: 'POST' });
+    } finally {
+      setAuthToken(null);
+    }
+  }
+
+  /** Who the stored token belongs to; throws if it is no longer valid. */
+  async me(): Promise<{ user: AdminUser }> {
+    return this.fetch<{ user: AdminUser }>('/auth/me/');
   }
 
   // ==================== Inscriptions ====================
