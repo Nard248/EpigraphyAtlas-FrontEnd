@@ -9,35 +9,91 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "redirects": [
-      { "source": "/inscription/:id", "destination": "/inscriptions/:id", "type": 301 }
+      {
+        "source": "/inscription/:id",
+        "destination": "/inscriptions/:id",
+        "type": 301
+      }
     ],
     "rewrites": [
-      { "source": "/admin", "destination": "/app.html" },
-      { "source": "/admin/**", "destination": "/app.html" },
-      { "source": "/inscriptions/**", "destination": "/app.html" },
-      { "source": "/indices", "destination": "/app.html" },
-      { "source": "/indices/**", "destination": "/app.html" }
+      {
+        "source": "/admin",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/admin/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/inscriptions/**",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/indices",
+        "destination": "/app.html"
+      },
+      {
+        "source": "/indices/**",
+        "destination": "/app.html"
+      }
     ],
     "headers": [
       {
+        "source": "**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=0, must-revalidate"
+          }
+        ]
+      },
+      {
         "source": "/inscriptions/*.xml",
         "headers": [
-          { "key": "Content-Type", "value": "application/xml; charset=utf-8" },
-          { "key": "Access-Control-Allow-Origin", "value": "*" },
-          { "key": "X-Robots-Tag", "value": "noindex" }
+          {
+            "key": "Content-Type",
+            "value": "application/xml; charset=utf-8"
+          },
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          },
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          },
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=600"
+          }
         ]
       },
       {
         "source": "/sitemap.xml",
-        "headers": [{ "key": "Access-Control-Allow-Origin", "value": "*" }]
+        "headers": [
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          }
+        ]
       },
       {
         "source": "/assets/**",
-        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public, max-age=31536000, immutable"
+          }
+        ]
       },
       {
         "source": "/app",
-        "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+        "headers": [
+          {
+            "key": "X-Robots-Tag",
+            "value": "noindex"
+          }
+        ]
       }
     ]
   }
