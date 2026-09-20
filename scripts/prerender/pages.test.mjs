@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { citedPage, clip, esc, longDate, scriptJson } from './html.mjs';
 import {
-  bibliographyText, homePage, inscriptionPage, listPage, notFoundPage, redirectPage, renderPage, robots, sitemap, titleOf,
+  aboutDataPage, bibliographyText, homePage, inscriptionPage, listPage, notFoundPage, redirectPage, renderPage,
+  robots, sitemap, titleOf,
 } from './pages.mjs';
 
 const SITE = 'https://armenianepigraphy.com';
@@ -43,6 +44,7 @@ const RECORD = {
   bibliography_citations: [{ bibliography_detail: { author: 'Orbeli', title: 'Inscriptions', date_published: '2016' }, cited_page: ', p. 19' }],
   images: [{ image: 'https://x/a b.jpg', medium_url: 'https://x/m.jpg', photographer: 'A. H.', is_drawing: false }],
   source_detail: { name: 'ArmEpiDoc' },
+  edition_basis: 'print',
   created_at: '2026-06-10T11:14:17Z',
   updated_at: '2026-09-19T06:45:17Z',
 };
@@ -140,5 +142,33 @@ describe('site pages', () => {
     expect(sitemap([{ loc: `${SITE}/inscriptions/ART0001`, lastmod: '2026-09-19' }]))
       .toContain(`<url><loc>${SITE}/inscriptions/ART0001</loc><lastmod>2026-09-19</lastmod></url>`);
     expect(robots(SITE)).toBe(`User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  });
+});
+
+describe('provenance and the data page', () => {
+  it('a record says what its reading rests on and where it came from', () => {
+    const root = inscriptionPage(SHELL, RECORD, { site: SITE, builtAt: 1 });
+    const body = root.slice(root.indexOf('<div id="root">'));
+    expect(body).toContain('Follows a printed edition');
+    expect(body).toContain('How this record was made');
+    expect(body).toContain('Recorded by</dt><dd>ArmEpiDoc');
+    expect(body).toContain('last revised 19 September 2026');
+  });
+
+  it('the data page reports coverage and gaps', () => {
+    const stats = {
+      total_inscriptions: 657, total_monuments: 60, total_places: 40,
+      by_source: { ArmEpiDoc: 77, 'Community Narek C.': 580 },
+      by_edition_basis: { print: 50, document: 22, none: 585 },
+      coverage: { with_edition: 72, without_edition: 585, with_translation_en: 57, with_translation_hy: 64,
+        with_photograph: 77, with_drawing: 200, with_page_scan: 580, with_bibliography: 651, with_coordinates: 655 },
+      dated_records: 300, earliest_year: 581, latest_year: 1998,
+    };
+    const html = aboutDataPage(SHELL, stats, { site: SITE });
+    expect(html).toContain('<link rel="canonical" href="https://armenianepigraphy.com/about/data" />');
+    for (const text of ['Community Narek C.', '580 records', 'With a photograph of the stone', 'Known gaps',
+      '581–1998 CE', 'Checked against an image published here']) {
+      expect(html).toContain(text);
+    }
   });
 });

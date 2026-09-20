@@ -26,11 +26,15 @@ const STYLE = `<style>
 .pr-cite{padding:12px 16px;border-left:3px solid var(--color-primary,#1e3a5f);background:var(--color-bg-alt,#f5f5f2);overflow-wrap:anywhere}
 .pr-figs{display:flex;flex-wrap:wrap;gap:12px}.pr-figs figure{margin:0;width:220px}.pr-figs img{width:100%;height:auto;display:block}
 .pr-figs figcaption{font-size:.85em}.pr-list{padding-left:1.2em}.pr-list li{margin:0 0 6px}
+.pr-table{border-collapse:collapse;margin:12px 0;width:100%;max-width:38rem}
+.pr-table td{border-bottom:1px solid var(--color-border,#e5e7eb);padding:6px 8px}
+.pr-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 </style>`;
 
 function siteBar() {
   return `<header class="pr-bar"><a class="pr-brand" href="/">${SITE_NAME}</a>`
-    + '<a href="/inscriptions">Inscriptions</a><a href="/map">Map</a><a href="/about">About</a></header>';
+    + '<a href="/inscriptions">Inscriptions</a><a href="/map">Map</a><a href="/about">About</a>'
+    + '<a href="/about/data">About the data</a></header>';
 }
 
 /** Put a page into the SPA shell. Throws if the shell no longer has the expected slots. */
@@ -80,8 +84,33 @@ export function bibliographyText(c) {
     .join('').trim();
 }
 
+const BASIS = {
+  image: ['Checked against an image', 'An editor has read this text against a photograph of the stone published here.'],
+  print: ['Follows a printed edition', 'The text is taken from the publication cited below and checked against its printed page, not against the stone.'],
+  document: ["Follows a contributor's record", 'The text comes from the documentation the contributor made of the monument, not from a published edition.'],
+  none: ['No reading yet', 'This record carries description and metadata; its text has not been transcribed.'],
+};
+
 function imageCaption(img) {
-  return [img.is_drawing ? 'Drawing' : 'Photograph', img.photographer, img.date_taken].filter(Boolean).join(', ');
+  return [img.kind_label || (img.is_drawing ? 'Drawing' : 'Photograph'), img.photographer, img.date_taken]
+    .filter(Boolean).join(', ');
+}
+
+/** How the record was made: what the reading rests on, who recorded it, from what. */
+function provenance(ins) {
+  const [label, note] = BASIS[ins.edition_basis] || BASIS.none;
+  const source = ins.source_detail;
+  const citations = (ins.bibliography_citations || []).slice(0, 2).map(bibliographyText);
+  const images = (ins.images || []).map(imageCaption).filter(Boolean);
+  const rows = [
+    ['Reading', `${label}. ${note}`],
+    ['Recorded by', source ? [source.name, ins.source_record_id].filter(Boolean).join(' · ') : ''],
+    ['Published in', citations.join('; ')],
+    ['Images', images.join('; ')],
+    ['Record', [ins.created_at ? `created ${longDate(ins.created_at)}` : '',
+                ins.updated_at ? `last revised ${longDate(ins.updated_at)}` : ''].filter(Boolean).join(', ')],
+  ].filter(([, v]) => v);
+  return `<dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`;
 }
 
 function dateLine(ins) {
@@ -262,6 +291,7 @@ export function inscriptionBody(ins, { site }) {
     + `<h1>${esc(ins.xml_id)}${title ? `: ${esc(title)}` : ''}</h1>`
     + (ins.title_hy && ins.title_en ? `<p class="pr-muted" lang="hy">${esc(titleOf(ins, 'hy'))}</p>` : '')
     + '<div class="pr-grid"><div>'
+    + `<p class="pr-muted">${esc((BASIS[ins.edition_basis] || BASIS.none)[0])}</p>`
     // edition_html comes from the backend's TEI renderer, which escapes all text
     + section('Edition', ins.edition_html ? `<div lang="hy">${ins.edition_html}</div>` : '')
     + section('Diplomatic transcription', textBlock(ins.edition_diplomatic, 'hy'))
@@ -272,6 +302,7 @@ export function inscriptionBody(ins, { site }) {
     + section('Images', figures)
     + '</div><div>'
     + section('Details', detailsList(ins) + (hasCoords ? `<p><a href="/map?inscription=${encodeURIComponent(ins.xml_id)}">View on the map</a></p>` : ''))
+    + section('How this record was made', provenance(ins))
     + section('Bibliography', bibliography)
     + section('Cite this record', citeBlock(ins, { site }))
     + '</div></div></article></main>';
@@ -387,6 +418,55 @@ export function homePage(shell, rows, { site, corpusUrl, lastModified }) {
       `<link rel="license" href="${DEFAULT_LICENCE.url}" />`,
       `<script type="application/ld+json">${scriptJson(datasetJsonLd(rows, { site, corpusUrl, lastModified }))}</script>`,
     ].join('\n    '),
+    body,
+  });
+}
+
+export function aboutDataPage(shell, stats, { site }) {
+  const c = stats.coverage || {};
+  const total = stats.total_inscriptions || 0;
+  const basis = stats.by_edition_basis || {};
+  const row = (label, value) => (value === undefined || value === null ? ''
+    : `<tr><td>${esc(label)}</td><td>${esc(String(value))}</td></tr>`);
+  const table = (rows) => `<table class="pr-table"><tbody>${rows.join('')}</tbody></table>`;
+  const description = `What the ${SITE_NAME} contains, how its records were made and checked, and which gaps remain.`;
+  const body = `${siteBar()}<main class="pr"><h1>About the data</h1>`
+    + `<p>${esc(description)}</p>`
+    + '<section><h2>Where the records come from</h2>'
+    + `${table(Object.entries(stats.by_source || {}).map(([name, n]) => row(name, `${n} records`)))}`
+    + '<p>The ArmEpiDoc records were read against their printed sources page by page in September 2026: one reader '
+    + 'reported every difference, a second reader tried to refute it, and only confirmed differences were changed. '
+    + 'The community records were transcribed from Divan hay vimagrutyan vol. 5 and carry its page scans.</p></section>'
+    + '<section><h2>What each reading rests on</h2>'
+    + table([row('Follows a printed edition', basis.print), row("Follows a contributor's record", basis.document),
+             row('Checked against an image published here', basis.image ?? 0), row('No reading yet', basis.none)])
+    + '</section>'
+    + '<section><h2>Coverage</h2>'
+    + table([row('Inscriptions', total), row('Monuments', stats.total_monuments), row('Places', stats.total_places),
+             row('With a transcription', c.with_edition), row('With an English translation', c.with_translation_en),
+             row('With an Armenian translation', c.with_translation_hy),
+             row('With a photograph of the stone', c.with_photograph), row('With a drawing', c.with_drawing),
+             row('With a scan of the printed page', c.with_page_scan), row('With a bibliography', c.with_bibliography),
+             row('Placed on the map', c.with_coordinates), row('Dated to an exact year', stats.dated_records),
+             row('Date range', stats.earliest_year && stats.latest_year ? `${stats.earliest_year}–${stats.latest_year} CE` : null)])
+    + '</section>'
+    + '<section><h2>Known gaps</h2><ul class="pr-list">'
+    + `<li>Most records have no transcription: the ${esc(String(c.without_edition ?? ''))} community records carry metadata, a drawing and the page scan, but not the text.</li>`
+    + '<li>No reading has yet been checked against a photograph published here; readings follow the printed editions and the contributors\' records.</li>'
+    + '<li>Not every transcription is encoded in TEI; some exist as plain text from a contributor\'s document.</li>'
+    + '<li>Coordinates come from the monument or the settlement, not from a survey of each stone.</li>'
+    + '<li>Nobody has confirmed that every photograph shows the stone its record describes.</li>'
+    + '<li>49 confirmed scholarly problems await an editor\'s decision, and 54 more a second reader could not decide.</li>'
+    + '</ul></section>'
+    + '<section><h2>Using the data</h2><ul class="pr-list">'
+    + '<li>Every record has a permanent identifier and address, and a suggested citation. Identifiers are never renumbered or reused.</li>'
+    + '<li>Each record publishes its TEI/EpiDoc file at <code>/inscriptions/&lt;identifier&gt;.xml</code>.</li>'
+    + `<li>Texts and data: <a rel="license" href="${DEFAULT_LICENCE.url}">${DEFAULT_LICENCE.name}</a>. ${esc(DEFAULT_LICENCE.images)}</li>`
+    + '</ul></section></main>';
+  return renderPage(shell, {
+    title: `About the data · ${SITE_NAME}`,
+    description,
+    head: commonHead({ url: `${site}/about/data`, title: `About the data · ${SITE_NAME}`, description }),
     body,
   });
 }

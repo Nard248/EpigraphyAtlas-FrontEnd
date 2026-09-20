@@ -180,3 +180,14 @@
     min-height: 44px;
   }
 }
+
+.transliteration-note {
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* letters the carver wrote in error, and text erased on the stone */
+.epidoc-edition .epidoc-surplus { color: var(--color-text-muted); }
+.epidoc-edition .epidoc-del { color: var(--color-text-muted); text-decoration: line-through; }
+.epidoc-edition .epidoc-am { color: var(--color-text-muted); }

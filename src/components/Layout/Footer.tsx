@@ -44,6 +44,11 @@ export function Footer() {
                 {getText({ en: 'About Project', hy: 'About Project' })}
               </Link>
             </li>
+            <li>
+              <Link to="/about/data">
+                {getText({ en: 'About the Data', hy: 'Տվյալների մասին' })}
+              </Link>
+            </li>
           </ul>
         </div>
 

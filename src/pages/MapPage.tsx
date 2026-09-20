@@ -1,5 +1,5 @@
 import { useState, useCallback, useMemo, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MapView } from '../components/Map';
 import type { MapInscriptionPoint, MapLegendItem } from '../components/Map';
 import { FilterPanel, InscriptionList, InscriptionPanel } from '../components/Panels';
@@ -9,7 +9,7 @@ import {
   useAuthorityDataQuery,
   usePlaceHierarchyQuery,
 } from '../hooks/queries';
-import { useFilterState } from '../hooks/useFilterState';
+import { useUrlFilters } from '../hooks/useUrlFilters';
 import { buildMonumentOptions } from '../utils/monumentOptions';
 import { buildSourceStyles, colorOf } from '../utils/sourceColors';
 import { useLocalizedText } from '../context/LanguageContext';
@@ -65,7 +65,8 @@ export function MapPage() {
   const isMobile = useMediaQuery('(max-width: 768px)');
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const filterState = useFilterState();
+  // Filters live in the address too, so the map and the list are one view seen two ways.
+  const filterState = useUrlFilters();
 
   // Filtered inscriptions drive BOTH the list and the map markers.
   const {
@@ -162,7 +163,7 @@ export function MapPage() {
 
   const handleToggleSource = useCallback(
     (id: string | null) => {
-      filterState.updateFilters({ ...filterState.filters, source__xml_id: id ?? undefined });
+      filterState.setFilters({ ...filterState.filters, source__xml_id: id ?? undefined });
     },
     [filterState]
   );
@@ -209,15 +210,21 @@ export function MapPage() {
         <div className={`map-sidebar-body${!isMobile || sidebarOpen ? ' open' : ''}`}>
           <FilterPanel
             filters={filterState.filters}
-            onFiltersChange={filterState.updateFilters}
+            onFiltersChange={filterState.setFilters}
             resultCount={inscriptionsData?.count ?? inscriptions.length}
             objectTypes={authorityData.objectTypes}
             inscriptionTypes={authorityData.inscriptionTypes}
             places={authorityData.places}
+            settlements={authorityData.places}
             monuments={monumentOptions}
             sources={authorityData.sources}
+            conditions={authorityData.conditions}
+            monumentTypes={authorityData.monumentTypes}
             loading={authorityLoading}
           />
+          <Link className="map-to-list-link" to={filterState.linkWithFilters('/inscriptions')}>
+            {getText({ en: 'See these records as a list', hy: 'Տեսնել ցանկով' })}
+          </Link>
           <InscriptionList
             inscriptions={inscriptions}
             sourceStyles={sourceStyles}

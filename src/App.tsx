@@ -5,6 +5,7 @@ import { RootLayout, Navbar, Container, PageHeader } from './components/Layout';
 import { useDocumentHead } from './hooks/useDocumentHead';
 import { inscriptionPath } from './utils/permalink';
 import {
+  AboutDataPage,
   HomePage,
   InscriptionsPage,
   InscriptionDetailPage,
@@ -48,6 +49,7 @@ function App() {
           <Route path="/about" element={<AboutPage />} />
           <Route path="/about/team" element={<AboutPage />} />
           <Route path="/about/methodology" element={<AboutPage />} />
+          <Route path="/about/data" element={<AboutDataPage />} />
           <Route path="/indices" element={<PlaceholderPage title="Indices" />} />
           <Route path="/indices/places" element={<PlaceholderPage title="Places Index" />} />
           <Route path="/indices/types" element={<PlaceholderPage title="Object Types Index" />} />

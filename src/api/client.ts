@@ -243,6 +243,7 @@ class EpigraphyAPI {
     place?: number;
     place__region?: number;
     search?: string;
+    page_size?: number;
   }): Promise<PaginatedResponse<ApiMonumentListItem>> {
     const queryString = params ? this.buildQueryString(params as Record<string, unknown>) : '';
     return this.fetch(`/monuments/${queryString}`);
@@ -311,8 +312,8 @@ class EpigraphyAPI {
     return this.fetch(`/inscription-types/${id}/`);
   }
 
-  async getConditions(): Promise<PaginatedResponse<ApiCondition>> {
-    return this.fetch('/conditions/');
+  async getConditions(options?: { inUse?: boolean }): Promise<PaginatedResponse<ApiCondition>> {
+    return this.fetch(`/conditions/${options?.inUse ? '?in_use=true' : ''}`);
   }
 
   async getPeriods(): Promise<PaginatedResponse<ApiPeriod>> {

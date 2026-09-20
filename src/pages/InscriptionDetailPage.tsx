@@ -3,7 +3,7 @@ import { Container, PageHeader } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useInscriptionQuery, useInscriptionsQuery } from '../hooks/queries';
 import { useDocumentHead } from '../hooks/useDocumentHead';
-import { CitationPanel, ImageGallery, InscriptionTextTabs } from '../components/Panels';
+import { BasisBadge, CitationPanel, EditorialSigns, ImageGallery, InscriptionTextTabs, ProvenancePanel } from '../components/Panels';
 import { mapApiDetailToInscription } from '../utils/mappers';
 import { inscriptionPath, mapPath } from '../utils/permalink';
 import './InscriptionDetailPage.css';
@@ -222,6 +222,11 @@ export function InscriptionDetailPage() {
                 }}>
                   {getText({ en: 'Inscription Text', hy: 'Inscription Text' })}
                 </h3>
+                {apiInscription && (
+                  <p style={{ marginBottom: 'var(--space-4)' }}>
+                    <BasisBadge basis={apiInscription.edition_basis} />
+                  </p>
+                )}
                 <InscriptionTextTabs
                   editionHtml={apiInscription?.edition_html}
                   editionDiplomatic={inscription.editionDiplomatic}
@@ -229,6 +234,7 @@ export function InscriptionDetailPage() {
                   translationEn={inscription.translations.en}
                   translationHy={inscription.translations.hy}
                 />
+                <EditorialSigns />
               </div>
             )}
           </div>
@@ -403,6 +409,7 @@ export function InscriptionDetailPage() {
               )}
             </div>
 
+            {apiInscription && <ProvenancePanel inscription={apiInscription} />}
             {apiInscription && <CitationPanel inscription={apiInscription} />}
 
             {/* Commentary */}

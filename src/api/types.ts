@@ -330,6 +330,9 @@ export interface ApiInscriptionImage {
   photographer: string;
   date_taken: string;
   is_drawing: boolean;
+  /** photograph | drawing | page_scan — a scan of a publication is not a photograph of the stone */
+  kind?: 'photograph' | 'drawing' | 'page_scan';
+  kind_label?: string;
   folder_link: string;
   display_order: number;
 }
@@ -369,6 +372,11 @@ export interface ApiInscriptionListItem {
   thumbnail: string | null;
   source_xml_id: string | null;
   source_name: string | null;
+  /** Facet values and the reading badge, so a list row needs no extra request */
+  place_xml_id?: string | null;
+  monument_type?: string | null;
+  condition_name?: string | null;
+  edition_basis?: string;
 }
 
 export interface ApiLicence {
@@ -387,6 +395,9 @@ export interface ApiInscriptionDetail {
 
   // Publication: permanent address, the TEI published next to it, suggested citation, licence.
   // Optional so a client built before the backend deploy keeps compiling against old responses.
+  /** What the reading rests on: image | print | document | none */
+  edition_basis?: string;
+  edition_basis_label?: string;
   permalink?: string;
   tei_url?: string;
   citation?: string;
@@ -408,7 +419,7 @@ export interface ApiInscriptionDetail {
   monument_detail: ApiMonumentListItem | null;
   submonument_detail: ApiSubMonumentListItem | null;
   place_detail: ApiPlaceListItem | null;
-  source_detail: ApiSourceListItem | null;
+  source_detail: ApiSource | null;   // the whole source record: its description and address
   object_type_detail: ApiObjectTypeListItem | null;
   material_detail: ApiMaterialListItem | null;
   technique_detail: ApiTechniqueListItem | null;
@@ -600,6 +611,27 @@ export interface ApiStatistics {
   by_century: Record<string, number>;
   by_monument: Record<string, number>;
   by_country: Record<string, number>;
+  by_source: Record<string, number>;
+  by_condition: Record<string, number>;
+  /** How many readings rest on print / a contributor's record / an image / nothing yet */
+  by_edition_basis: Record<string, number>;
+  coverage: {
+    with_edition: number;
+    without_edition: number;
+    with_translation_en: number;
+    with_translation_hy: number;
+    with_images: number;
+    /** photographs of the stone — page scans of a publication are counted separately */
+    with_photograph: number;
+    with_drawing: number;
+    with_page_scan: number;
+    with_bibliography: number;
+    with_coordinates: number;
+  };
+  dated_records: number;
+  earliest_year: number | null;
+  latest_year: number | null;
+  last_revised: string | null;
 }
 
 // ─── Filter Parameters ─────────────────────────────────────
@@ -624,6 +656,17 @@ export interface ApiInscriptionFilters {
   inscription_type__xml_id?: string;
   source__xml_id?: string;
   place__xml_id?: string;
+
+  // Facets (see core/filters.py): a settlement covers records on a monument and records
+  // recorded only at settlement level; the year range keeps records dated to a span.
+  settlement?: string;
+  monument_type?: string;
+  condition__xml_id?: string;
+  edition_basis?: string;
+  has_edition?: boolean;
+  has_image?: boolean;
+  year_from?: number;
+  year_to?: number;
 
   // Date filters
   date_gregorian_int?: number;

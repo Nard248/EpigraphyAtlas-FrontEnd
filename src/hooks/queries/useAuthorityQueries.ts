@@ -108,6 +108,18 @@ export function useAuthorityDataQuery() {
         queryFn: () => api.getSources({ inUse: true }),
         staleTime: Infinity,
       },
+      {
+        // State of preservation, for the facet.
+        queryKey: [...queryKeys.authority.conditions(), 'in-use'],
+        queryFn: () => api.getConditions({ inUse: true }),
+        staleTime: Infinity,
+      },
+      {
+        // Monuments, for the kinds of monument the facet offers.
+        queryKey: [...queryKeys.authority.all, 'monuments', 'all'],
+        queryFn: () => api.getMonuments({ page_size: 1000 }),
+        staleTime: Infinity,
+      },
     ],
   });
 
@@ -123,8 +135,14 @@ export function useAuthorityDataQuery() {
       scripts: results[4].data?.results ?? [],
       techniques: results[5].data?.results ?? [],
       sources: results[6].data?.results ?? [],
+      conditions: results[7].data?.results ?? [],
+      // the kinds of monument that actually occur, in alphabetical order
+      monumentTypes: [...new Set((results[8].data?.results ?? [])
+        .map((m) => (m as { monument_type_en?: string }).monument_type_en)
+        .filter((t): t is string => !!t && t.trim() !== ''))].sort((a, b) => a.localeCompare(b)),
     },
     loading,
     error,
   };
 }
+

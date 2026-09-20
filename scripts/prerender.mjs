@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isoDay } from './prerender/html.mjs';
 import {
-  homePage, inscriptionPage, listPage, notFoundPage, redirectPage, robots, simplePage, sitemap,
+  aboutDataPage, homePage, inscriptionPage, listPage, notFoundPage, redirectPage, robots, simplePage, sitemap,
 } from './prerender/pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -113,6 +113,7 @@ async function main() {
   if (!rows.length || rows.length !== expected) {
     throw new Error(`the API listed ${rows.length} records but reported ${expected}`);
   }
+  const stats = await get(`${API}/stats/`);
   const unsafe = rows.filter((r) => !SAFE_ID.test(r.xml_id)).map((r) => r.xml_id);
   if (unsafe.length) throw new Error(`identifiers that cannot be file names: ${unsafe.join(', ')}`);
   console.log(`prerender: ${rows.length} records from ${API}`);
@@ -169,12 +170,14 @@ async function main() {
   for (const p of ['/about', '/about/team', '/about/methodology']) {
     await write(`${p.slice(1)}.html`, simplePage(shell, { ...about, path: p }));
   }
+  await write('about/data.html', aboutDataPage(shell, stats, { site: SITE }));
 
   await write('sitemap.xml', sitemap([
     { loc: `${SITE}/`, lastmod: isoDay(lastModified) },
     { loc: `${SITE}/inscriptions`, lastmod: isoDay(lastModified) },
     { loc: `${SITE}/map` },
     { loc: `${SITE}/about` },
+    { loc: `${SITE}/about/data`, lastmod: isoDay(lastModified) },
     ...records.map(({ detail }) => ({ loc: `${SITE}/inscriptions/${detail.xml_id}`, lastmod: isoDay(detail.updated_at) })),
   ]));
   await write('robots.txt', robots(SITE));

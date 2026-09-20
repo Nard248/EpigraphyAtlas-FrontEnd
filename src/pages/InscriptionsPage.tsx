@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Container, PageHeader } from '../components/Layout';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useDocumentHead } from '../hooks/useDocumentHead';
+import { useUrlFilters } from '../hooks/useUrlFilters';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
   useInscriptionsQuery,
@@ -31,9 +32,16 @@ export function InscriptionsPage() {
   // `filters` (which drives the query) — see feedback item 3. Applying or
   // resetting also returns to page 1, so a narrowed result set can never be
   // asked for an out-of-range page (which the API answers with a 404).
-  const [draft, setDraft] = useState<ApiInscriptionFilters>({});
-  const [filters, setFilters] = useState<ApiInscriptionFilters>({});
-  const [currentPage, setPage] = useState(1);
+  // The applied filters and the page live in the address: a filtered view can be linked,
+  // and moving to the map keeps it (see useUrlFilters).
+  const { filters, page: currentPage, setFilters, setPage, clear, linkWithFilters } = useUrlFilters();
+  const [draft, setDraft] = useState<ApiInscriptionFilters>(filters);
+  const appliedKey = JSON.stringify(filters);
+  const [lastApplied, setLastApplied] = useState(appliedKey);
+  if (appliedKey !== lastApplied) {          // the address changed (Back, or a link): resync
+    setLastApplied(appliedKey);
+    setDraft(filters);
+  }
 
   // Force cards view on small phones (table is unwieldy even when swipeable)
   const effectiveViewMode: ViewMode = isSmallPhone ? 'cards' : viewMode;
@@ -58,7 +66,7 @@ export function InscriptionsPage() {
   const monumentOptions = useMemo(() => buildMonumentOptions(hierarchy), [hierarchy]);
   const sourceStyles = useMemo(() => buildSourceStyles(authorityData.sources), [authorityData.sources]);
 
-  const handleDraftChange = (key: keyof ApiInscriptionFilters, value: string | number | undefined) => {
+  const handleDraftChange = (key: keyof ApiInscriptionFilters, value: string | number | boolean | undefined) => {
     setDraft(prev => {
       const newFilters = { ...prev };
       if (value === '' || value === undefined) {
@@ -72,12 +80,12 @@ export function InscriptionsPage() {
 
   const applyFilters = (e?: React.FormEvent) => {
     e?.preventDefault();
-    setFilters(draft);
-    setPage(1);
+    setFilters(draft);                        // writing the address also returns to page 1
   };
 
   const resetFilters = () => {
     setDraft({});
+    clear();
     setFilters({});
     setPage(1);
   };
@@ -313,6 +321,62 @@ export function InscriptionsPage() {
               </div>
             )}
 
+            {/* Settlement — covers records on a monument and records recorded at settlement level */}
+            <div style={{ marginBottom: 'var(--space-4)' }}>
+              <label style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-medium)', marginBottom: 'var(--space-1)', color: 'var(--color-text)' }}>{getText({ en: 'Settlement', hy: 'Բնակավայր' })}</label>
+              <select
+                value={draft.settlement || ''}
+                onChange={(e) => handleDraftChange('settlement', e.target.value || undefined)}
+                disabled={authorityLoading}
+                style={{ width: '100%' }}
+              >
+                <option value="">{getText({ en: 'All settlements', hy: 'Բոլոր բնակավայրերը' })}</option>
+                {authorityData.places.map((place) => (
+                  <option key={place.xml_id} value={place.xml_id}>
+                    {getText({ en: place.name_en, hy: place.name_hy })}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Kind of monument */}
+            {authorityData.monumentTypes.length > 0 && (
+              <div style={{ marginBottom: 'var(--space-4)' }}>
+                <label style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-medium)', marginBottom: 'var(--space-1)', color: 'var(--color-text)' }}>{getText({ en: 'Kind of monument', hy: 'Հուշարձանի տեսակ' })}</label>
+                <select
+                  value={draft.monument_type || ''}
+                  onChange={(e) => handleDraftChange('monument_type', e.target.value || undefined)}
+                  disabled={authorityLoading}
+                  style={{ width: '100%' }}
+                >
+                  <option value="">{getText({ en: 'All monuments', hy: 'Բոլորը' })}</option>
+                  {authorityData.monumentTypes.map((type) => (
+                    <option key={type} value={type}>{type}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* State of preservation */}
+            {authorityData.conditions.length > 0 && (
+              <div style={{ marginBottom: 'var(--space-4)' }}>
+                <label style={{ display: 'block', fontSize: 'var(--text-sm)', fontWeight: 'var(--font-medium)', marginBottom: 'var(--space-1)', color: 'var(--color-text)' }}>{getText({ en: 'State of preservation', hy: 'Պահպանվածություն' })}</label>
+                <select
+                  value={draft.condition__xml_id || ''}
+                  onChange={(e) => handleDraftChange('condition__xml_id', e.target.value || undefined)}
+                  disabled={authorityLoading}
+                  style={{ width: '100%' }}
+                >
+                  <option value="">{getText({ en: 'Any state', hy: 'Բոլորը' })}</option>
+                  {authorityData.conditions.map((condition) => (
+                    <option key={condition.xml_id} value={condition.xml_id}>
+                      {getText({ en: condition.name_en, hy: condition.name_hy })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
             {/* Date Range (Gregorian CE) */}
             <div style={{ marginBottom: 'var(--space-4)' }}>
               <label style={{
@@ -340,19 +404,37 @@ export function InscriptionsPage() {
                   className="inscriptions-date-input"
                   placeholder={getText({ en: 'From year', hy: 'From year' })}
                   aria-label={getText({ en: 'From year (CE)', hy: 'From year (CE)' })}
-                  value={draft.date_gregorian_int__gte || ''}
-                  onChange={(e) => handleDraftChange('date_gregorian_int__gte', e.target.value ? parseInt(e.target.value) : undefined)}
+                  value={draft.year_from || ''}
+                  onChange={(e) => handleDraftChange('year_from', e.target.value ? parseInt(e.target.value) : undefined)}
                 />
                 <input
                   type="number"
                   className="inscriptions-date-input"
                   placeholder={getText({ en: 'Up to year', hy: 'Up to year' })}
                   aria-label={getText({ en: 'Up to year (CE)', hy: 'Up to year (CE)' })}
-                  value={draft.date_gregorian_int__lte || ''}
-                  onChange={(e) => handleDraftChange('date_gregorian_int__lte', e.target.value ? parseInt(e.target.value) : undefined)}
+                  value={draft.year_to || ''}
+                  onChange={(e) => handleDraftChange('year_to', e.target.value ? parseInt(e.target.value) : undefined)}
                 />
               </div>
             </div>
+
+            <div style={{ marginBottom: 'var(--space-4)' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', fontSize: 'var(--text-sm)', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={draft.has_edition === true}
+                  onChange={(e) => handleDraftChange('has_edition', e.target.checked ? true : undefined)}
+                />
+                {getText({ en: 'Only with a transcription', hy: 'Միայն վերծանվածները' })}
+              </label>
+            </div>
+
+            <Link
+              to={linkWithFilters('/map')}
+              style={{ display: 'block', marginBottom: 'var(--space-3)', fontSize: 'var(--text-sm)', color: 'var(--color-primary)' }}
+            >
+              {getText({ en: 'See these records on the map', hy: 'Տեսնել քարտեզի վրա' })}
+            </Link>
 
             {/* Apply + Reset */}
             <button

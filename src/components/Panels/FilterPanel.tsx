@@ -7,6 +7,7 @@ import type {
   ApiPlaceHierarchyCountry,
   ApiInscriptionFilters,
   ApiSource,
+  ApiCondition,
 } from '../../api';
 import type { MonumentOption } from '../../utils/monumentOptions';
 import './FilterPanel.css';
@@ -22,6 +23,12 @@ interface FilterPanelProps {
   monuments?: MonumentOption[];
   /** Data sources (provenance) that have inscriptions. */
   sources?: ApiSource[];
+  /** States of preservation that occur in the data. */
+  conditions?: ApiCondition[];
+  /** Kinds of monument that occur in the data ("monastic complex/ monastery", "cemetery"…). */
+  monumentTypes?: string[];
+  /** Settlements, for records recorded at settlement level as well as those on a monument. */
+  settlements?: ApiPlaceListItem[];
   hierarchy?: ApiPlaceHierarchyCountry[] | null;
   hierarchyLoading?: boolean;
   /** The currently selected inscription's monument xml_id — for highlighting in the tree */
@@ -51,6 +58,9 @@ export function FilterPanel({
   inscriptionTypes,
   monuments = [],
   sources = [],
+  conditions = [],
+  monumentTypes = [],
+  settlements = [],
   loading = false,
 }: FilterPanelProps) {
   const { t } = useLanguage();
@@ -77,7 +87,7 @@ export function FilterPanel({
     }));
   };
 
-  const handleDateChange = (key: 'date_gregorian_int__gte' | 'date_gregorian_int__lte', value: string) => {
+  const handleDateChange = (key: 'year_from' | 'year_to', value: string) => {
     const numValue = value ? parseInt(value, 10) : undefined;
     setDraft((prev) => ({
       ...prev,
@@ -174,6 +184,61 @@ export function FilterPanel({
         </div>
       )}
 
+      {settlements.length > 0 && (
+        <div className="filter-group">
+          <label htmlFor="settlement">{getText({ en: 'Settlement', hy: 'Բնակավայր' })}</label>
+          <select
+            id="settlement"
+            value={draft.settlement || ''}
+            onChange={(e) => handleDraftChange('settlement', e.target.value)}
+            disabled={loading}
+          >
+            <option value="">{getText({ en: 'All settlements', hy: 'Բոլոր բնակավայրերը' })}</option>
+            {settlements.map((place) => (
+              <option key={place.xml_id} value={place.xml_id}>
+                {getText({ en: place.name_en, hy: place.name_hy })}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {monumentTypes.length > 0 && (
+        <div className="filter-group">
+          <label htmlFor="monumentType">{getText({ en: 'Kind of monument', hy: 'Հուշարձանի տեսակ' })}</label>
+          <select
+            id="monumentType"
+            value={draft.monument_type || ''}
+            onChange={(e) => handleDraftChange('monument_type', e.target.value)}
+            disabled={loading}
+          >
+            <option value="">{getText({ en: 'All monuments', hy: 'Բոլորը' })}</option>
+            {monumentTypes.map((type) => (
+              <option key={type} value={type}>{type}</option>
+            ))}
+          </select>
+        </div>
+      )}
+
+      {conditions.length > 0 && (
+        <div className="filter-group">
+          <label htmlFor="condition">{getText({ en: 'State of preservation', hy: 'Պահպանվածություն' })}</label>
+          <select
+            id="condition"
+            value={draft.condition__xml_id || ''}
+            onChange={(e) => handleDraftChange('condition__xml_id', e.target.value)}
+            disabled={loading}
+          >
+            <option value="">{getText({ en: 'Any state', hy: 'Բոլորը' })}</option>
+            {conditions.map((condition) => (
+              <option key={condition.xml_id} value={condition.xml_id}>
+                {getText({ en: condition.name_en, hy: condition.name_hy })}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       {sources.length > 1 && (
         <div className="filter-group">
           <label htmlFor="source">{getText({ en: 'Source', hy: 'Աղբյուր' })}</label>
@@ -195,7 +260,7 @@ export function FilterPanel({
 
       <div className="filter-group">
         <label htmlFor="period">{t('filters.period')} (CE)</label>
-        <p className="filter-hint">Gregorian year — from the earliest up to the latest</p>
+        <p className="filter-hint">Gregorian year. A record dated only to a century is kept when the century meets the range.</p>
         <div className="date-range">
           <input
             type="number"
@@ -203,8 +268,8 @@ export function FilterPanel({
             aria-label="From year (CE)"
             min="500"
             max="2000"
-            value={draft.date_gregorian_int__gte || ''}
-            onChange={(e) => handleDateChange('date_gregorian_int__gte', e.target.value)}
+            value={draft.year_from || ''}
+            onChange={(e) => handleDateChange('year_from', e.target.value)}
             disabled={loading}
           />
           <input
@@ -213,8 +278,8 @@ export function FilterPanel({
             aria-label="Up to year (CE)"
             min="500"
             max="2000"
-            value={draft.date_gregorian_int__lte || ''}
-            onChange={(e) => handleDateChange('date_gregorian_int__lte', e.target.value)}
+            value={draft.year_to || ''}
+            onChange={(e) => handleDateChange('year_to', e.target.value)}
             disabled={loading}
           />
         </div>
@@ -230,6 +295,19 @@ export function FilterPanel({
           onChange={(e) => handleDraftChange('search', e.target.value)}
           disabled={loading}
         />
+      </div>
+
+      <div className="filter-group filter-check">
+        <label htmlFor="hasEdition">
+          <input
+            id="hasEdition"
+            type="checkbox"
+            checked={draft.has_edition === true}
+            onChange={(e) => setDraft((prev) => ({ ...prev, has_edition: e.target.checked ? true : undefined }))}
+            disabled={loading}
+          />
+          {getText({ en: 'Only records with a transcription', hy: 'Միայն վերծանված արձանագրությունները' })}
+        </label>
       </div>
 
       <div className="filter-actions">
