@@ -62,4 +62,14 @@ describe("the editor's token", () => {
     await api.logout().catch(() => undefined);
     expect(getAuthToken()).toBeNull();
   });
+
+  it('signing out tells the whole panel, not just the button that was pressed', async () => {
+    setAuthToken('secret-token');
+    vi.stubGlobal('fetch', respond(204, {}));
+    const onSignedOut = vi.fn();
+    window.addEventListener(SIGNED_OUT_EVENT, onSignedOut);
+    await api.logout();
+    expect(onSignedOut).toHaveBeenCalled();           // the gate listens and shows the form again
+    window.removeEventListener(SIGNED_OUT_EVENT, onSignedOut);
+  });
 });

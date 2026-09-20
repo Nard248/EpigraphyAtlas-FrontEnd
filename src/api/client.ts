@@ -224,12 +224,14 @@ class EpigraphyAPI {
     return result;
   }
 
-  /** Destroy the token on the server, then forget it here. */
+  /** Destroy the token on the server, then forget it here.
+   *  forgetSession (not setAuthToken) so every part of the panel hears it, not just the
+   *  component that called logout — each useAdminAuth() has its own state. */
   async logout(): Promise<void> {
     try {
       if (getAuthToken()) await this.fetch('/auth/logout/', { method: 'POST' });
     } finally {
-      setAuthToken(null);
+      forgetSession();
     }
   }
 
