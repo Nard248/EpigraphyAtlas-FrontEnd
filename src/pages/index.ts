@@ -5,3 +5,4 @@ export { MapPage } from './MapPage';
 export { AboutPage } from './AboutPage';
 export { NotFoundPage } from './NotFoundPage';
 export { AboutDataPage } from './AboutDataPage';
+export { AboutDataModelPage } from './AboutDataModelPage';

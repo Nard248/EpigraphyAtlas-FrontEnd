@@ -2,7 +2,11 @@
 // Each page is the SPA shell with its own <head> and the record written into #root; the app
 // replaces #root when it starts.
 
+import { readFileSync } from 'node:fs';
 import { citedPage, clip, esc, isoDay, longDate, num, scriptJson, textOf } from './html.mjs';
+
+// the data model's prose lives in one file the app reads too, so the two cannot drift
+const MODEL = JSON.parse(readFileSync(new URL('../../src/content/dataModel.json', import.meta.url), 'utf8'));
 
 export const SITE_NAME = 'Artsakh Epigraphy Atlas';
 export const DEFAULT_LICENCE = {
@@ -26,15 +30,24 @@ const STYLE = `<style>
 .pr-cite{padding:12px 16px;border-left:3px solid var(--color-primary,#1e3a5f);background:var(--color-bg-alt,#f5f5f2);overflow-wrap:anywhere}
 .pr-figs{display:flex;flex-wrap:wrap;gap:12px}.pr-figs figure{margin:0;width:220px}.pr-figs img{width:100%;height:auto;display:block}
 .pr-figs figcaption{font-size:.85em}.pr-list{padding-left:1.2em}.pr-list li{margin:0 0 6px}
+.pr-foot{border-top:1px solid var(--color-border,#e5e7eb);padding-top:16px;font-size:.9em;color:var(--color-text-muted,#6b7280)}
 .pr-table{border-collapse:collapse;margin:12px 0;width:100%;max-width:38rem}
 .pr-table td{border-bottom:1px solid var(--color-border,#e5e7eb);padding:6px 8px}
 .pr-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.pr-table.pr-wide{max-width:none}.pr-table.pr-wide td,.pr-table.pr-wide th{text-align:left;vertical-align:top}
+.pr-table.pr-wide td:last-child{text-align:left}
 </style>`;
+
+function siteFoot() {
+  return '<footer class="pr pr-foot"><p>Texts and data: '
+    + `<a rel="license" href="${DEFAULT_LICENCE.url}">${DEFAULT_LICENCE.name}</a>. ${esc(DEFAULT_LICENCE.images)}</p>`
+    + '<p><a href="/about/data">About the data</a> · <a href="/about/data-model">Data model</a></p></footer>';
+}
 
 function siteBar() {
   return `<header class="pr-bar"><a class="pr-brand" href="/">${SITE_NAME}</a>`
     + '<a href="/inscriptions">Inscriptions</a><a href="/map">Map</a><a href="/about">About</a>'
-    + '<a href="/about/data">About the data</a></header>';
+    + '<a href="/about/data">About the data</a><a href="/about/data-model">Data model</a></header>';
 }
 
 /** Put a page into the SPA shell. Throws if the shell no longer has the expected slots. */
@@ -51,7 +64,7 @@ export function renderPage(shell, { title, description, head = '', body = '', no
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(title)}</title>`)
     .replace(/<meta name="description"[^>]*>/, () => `<meta name="description" content="${esc(description)}" />`)
     .replace('</head>', () => `  ${extraHead}\n  </head>`)
-    .replace('<div id="root"></div>', () => `<div id="root">${body}</div>`);
+    .replace('<div id="root"></div>', () => `<div id="root">${body}${noindex ? '' : siteFoot()}</div>`);
 }
 
 function commonHead({ url, title, description, type = 'website', image }) {
@@ -469,6 +482,77 @@ export function aboutDataPage(shell, stats, { site }) {
     head: commonHead({ url: `${site}/about/data`, title: `About the data · ${SITE_NAME}`, description }),
     body,
   });
+}
+
+function fillAddresses(text, { site, api }) {
+  return text.split('{site}').join(site).split('{api}').join(api);
+}
+
+/** The data model, documented: the same content as the app's page, from the same JSON. */
+export function dataModelPage(shell, vocab, { site, api }) {
+  const cell = (v) => `<td>${v}</td>`;
+  const table = (rows) => `<table class="pr-table pr-wide"><tbody>${rows.map((r) => `<tr>${r.map(cell).join('')}</tr>`).join('')}</tbody></table>`;
+  const terms = (list) => `<table class="pr-table pr-wide"><thead><tr><th>Term</th><th>Identifier</th><th>Meaning</th><th>Records</th></tr></thead><tbody>`
+    + list.map((t) => `<tr><td>${esc(t.name_en || t.name_hy)}${t.name_en && t.name_hy ? ` <span lang="hy">· ${esc(t.name_hy)}</span>` : ''}</td>`
+      + `<td><code>${esc(t.xml_id)}</code></td><td>${t.description_en ? esc(t.description_en) : 'Not yet defined'}</td><td>${t.records}</td></tr>`).join('')
+    + '</tbody></table>';
+
+  const groups = MODEL.fieldGroups.map((g) => `<h3>${esc(g.title)}</h3>`
+    + table(g.fields.map(([field, label, meaning]) => [`<strong>${esc(label)}</strong><br><code>${esc(field)}</code>`,
+      esc(fillAddresses(meaning, { site, api }))]))).join('');
+  const vocabularies = MODEL.vocabularies.map(([key, title, prefix]) => {
+    const list = vocab.vocabularies[key] || [];
+    return `<details><summary>${esc(title)} (${esc(prefix)}…, ${list.length})</summary>${terms(list)}</details>`;
+  }).join('');
+  const sources = `<details><summary>Sources (SRC_…, ${vocab.vocabularies.sources.length})</summary>`
+    + table(vocab.vocabularies.sources.map((src) => [esc(src.name), `<code>${esc(src.xml_id)}</code>`,
+      esc(src.description || 'Not yet described'), String(src.records)])) + '</details>';
+  const identifiers = table(vocab.identifiers.map((i) => [`<code>${esc(i.prefix)}</code>`, esc(i.meaning),
+    i.urn ? `<code>${esc(i.urn)}&lt;id&gt;</code>` : '—']));
+  const signs = table(MODEL.signs.map(([sign, meaning]) => [esc(sign), esc(meaning)]));
+  const access = table(MODEL.access.map(([what, where, note]) => [`<strong>${esc(what)}</strong>`,
+    `<code>${esc(fillAddresses(where, { site, api }))}</code>`, esc(fillAddresses(note, { site, api }))]));
+
+  const description = 'How the Artsakh Epigraphy Atlas is structured: identifiers, the fields of a record, the controlled vocabularies, the editorial signs and how to get the data.';
+  const body = `${siteBar()}<main class="pr"><h1>Data model</h1><p>${esc(MODEL.intro)}</p>`
+    + `<section><h2>Identifiers</h2>${identifiers}</section>`
+    + `<section><h2>A record, field by field</h2>${groups}</section>`
+    + `<section><h2>Controlled vocabularies</h2>${vocabularies}${sources}</section>`
+    + `<section><h2>Reading the text: the editorial signs</h2>${signs}</section>`
+    + `<section><h2>Getting the data</h2>${access}</section></main>`;
+  return renderPage(shell, {
+    title: `Data model · ${SITE_NAME}`,
+    description,
+    head: commonHead({ url: `${site}/about/data-model`, title: `Data model · ${SITE_NAME}`, description }),
+    body,
+  });
+}
+
+/** For AI and research tools: what this site is and where its data is, in plain text. */
+export function llmsTxt({ site, api, total }) {
+  return `# ${SITE_NAME}
+
+> A digital corpus of the Armenian inscriptions of Artsakh (Nagorno-Karabakh): ${total} records with editions in TEI/EpiDoc, translations, photographs and drawings, bibliography and a map. Texts and data are licensed ${DEFAULT_LICENCE.name}; images are not covered by that licence.
+
+Every record has a permanent identifier (ART0042, DHV5_0042) and a permanent address that is never renumbered or reused.
+
+## Records
+- [All inscriptions](${site}/inscriptions): the list, each record linked
+- Record page: ${site}/inscriptions/<identifier> (text, place, bibliography, suggested citation)
+- Record as TEI/EpiDoc XML: ${site}/inscriptions/<identifier>.xml
+- [Sitemap](${site}/sitemap.xml)
+
+## Data and documentation
+- [About the data](${site}/about/data): coverage, provenance and known gaps
+- [Data model](${site}/about/data-model): fields, identifiers, controlled vocabularies, editorial signs
+- [Whole corpus, TEI/EpiDoc zip](${api}/inscriptions/tei-corpus/)
+- [OAI-PMH endpoint](${site}/oai?verb=Identify): oai_dc and tei, one set per source
+- [JSON API](${api}/inscriptions/): read-only without an account
+- [Authority files](${api}/vocabularies/)
+
+## Citing
+Each record page gives a suggested citation. Cite the record's identifier and revision date, not a database id.
+`;
 }
 
 export function simplePage(shell, { site, path, title, description, heading, text, canonicalPath }) {

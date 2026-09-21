@@ -1,0 +1,301 @@
+{
+  "intro": "What the fields of a record mean, how identifiers and dates are written, how the text is encoded, what each controlled term stands for, and how to get the data. The vocabularies and their counts are read from the live database; the rest describes conventions the data follows.",
+  "fieldGroups": [
+    {
+      "title": "Identity and provenance",
+      "fields": [
+        [
+          "xml_id",
+          "Identifier",
+          "The permanent identifier of the record and the last part of its address, {site}/inscriptions/<identifier>. Never renumbered, never reused; a renamed record keeps answering at its old identifier."
+        ],
+        [
+          "source",
+          "Source",
+          "The body of work the record comes from (ArmEpiDoc, or the community transcription of Divan hay vimagrutyan vol. 5). Each source has a colour on the map."
+        ],
+        [
+          "source_record_id",
+          "Source record",
+          "The record's number in its source, e.g. the Airtable id of a community record."
+        ],
+        [
+          "edition_basis",
+          "What the reading rests on",
+          "image: checked by an editor against a photograph published here. print: follows a printed edition, checked against its page. document: follows a contributor's own documentation of the monument. none: no reading yet."
+        ],
+        [
+          "created_at / updated_at",
+          "Created / last revised",
+          "When the record was created and when it was last saved. The suggested citation carries the revision date so a reader can say which state of the record they read."
+        ]
+      ]
+    },
+    {
+      "title": "Where the inscription is",
+      "fields": [
+        [
+          "monument / submonument",
+          "Monument, part of monument",
+          "The monument (a monastery, a church, a cemetery) and, where the source says so, the part of it that carries the text (a narthex, one church of a complex, one khachkar of a group)."
+        ],
+        [
+          "place",
+          "Settlement",
+          "The settlement a record is placed at when its source locates it only that far. A record on a monument is at the monument's settlement."
+        ],
+        [
+          "latitude / longitude",
+          "Coordinates",
+          "Taken from the most specific position known: the part of the monument, else the monument, else the settlement. They are not a survey of the individual stone."
+        ],
+        [
+          "layout_en / layout_hy",
+          "Position",
+          "Where on the monument or object the text is (the lintel over the western entrance, the north wall)."
+        ]
+      ]
+    },
+    {
+      "title": "The object",
+      "fields": [
+        [
+          "object_type",
+          "Object type",
+          "What the text is carved on: khachkar, tombstone, tympanum, wall, and so on."
+        ],
+        [
+          "material",
+          "Material",
+          "The stone or other material."
+        ],
+        [
+          "technique",
+          "Technique",
+          "How the text was made: carved, incised, and so on."
+        ],
+        [
+          "condition",
+          "State of preservation",
+          "How much of the text survives; see the vocabulary below."
+        ],
+        [
+          "dimensions_h / _w / _d, line_count",
+          "Dimensions, lines",
+          "Height, width and depth of the inscribed field in centimetres, and the number of lines of text."
+        ],
+        [
+          "scripts",
+          "Script",
+          "The Armenian script the text is carved in (erkatagir, bolorgir…)."
+        ],
+        [
+          "inscription_types",
+          "Kind of inscription",
+          "What the text does: records a donation, a construction, a burial, a memorial."
+        ]
+      ]
+    },
+    {
+      "title": "Dates",
+      "fields": [
+        [
+          "date_text",
+          "Date as published",
+          "The date as the source states it, e.g. \"Armenian year 720 (1271 CE)\"."
+        ],
+        [
+          "date_armenian",
+          "Armenian date",
+          "The date in the Armenian era: the numeral letters and the year, e.g. ՉԻ-720."
+        ],
+        [
+          "date_gregorian",
+          "Gregorian date",
+          "The Gregorian date as text, which may be a year, a century (\"13th century\") or a range."
+        ],
+        [
+          "date_gregorian_int",
+          "Exact year",
+          "A number, and only when the source gives an exact year. A century or a range is never stored here, so filtering on it never mistakes \"13th century\" for the year 13."
+        ],
+        [
+          "date_not_before / date_not_after",
+          "Range",
+          "The earliest and latest year the dating allows. \"13th century\" is 1201–1300; \"second half of the 17th century\" is 1651–1700. The date filter uses these, so a record dated only to a century is found by any range that century meets."
+        ],
+        [
+          "date_precision",
+          "Precision",
+          "high, medium or low, as in TEI @precision. One record carries \"estimated\", which is not a TEI value and is left out of its TEI file."
+        ],
+        [
+          "date_evidence",
+          "Evidence",
+          "What the dating rests on: an internal date, the lettering, the context."
+        ]
+      ]
+    },
+    {
+      "title": "The text",
+      "fields": [
+        [
+          "edition_xml",
+          "Edition (TEI)",
+          "The text as TEI/EpiDoc, line by line, with the editorial signs encoded. This is what the record page shows as the interpretive edition and what the TEI file contains."
+        ],
+        [
+          "edition_diplomatic",
+          "Diplomatic text",
+          "The text as carved, in plain text, one line per line of the stone."
+        ],
+        [
+          "edition_interpretive",
+          "Interpretive text",
+          "The text normalised for reading, in plain text."
+        ],
+        [
+          "translation_en / translation_hy",
+          "Translations",
+          "English and modern Armenian translations."
+        ],
+        [
+          "commentary_en / commentary_hy",
+          "Commentary",
+          "Notes on the text, its persons and its context."
+        ],
+        [
+          "(derived) transliteration",
+          "Transliteration",
+          "Produced by the page from the Armenian text in the Hübschmann-Meillet system. It is a reading aid, not a separate edition, and is not stored."
+        ]
+      ]
+    },
+    {
+      "title": "Evidence around the text",
+      "fields": [
+        [
+          "images",
+          "Images",
+          "Three kinds, told apart on the record: a photograph of the stone; a drawing of the inscription (from a publication or a contributor); a scan of the printed page the text was published on. A page scan is not a photograph of the stone."
+        ],
+        [
+          "bibliography_citations",
+          "Bibliography",
+          "The publications that carry the inscription, each with the page it is cited at."
+        ]
+      ]
+    }
+  ],
+  "vocabularies": [
+    [
+      "object_types",
+      "Object types",
+      "OBJ_"
+    ],
+    [
+      "inscription_types",
+      "Kinds of inscription",
+      "INSTYPE_"
+    ],
+    [
+      "materials",
+      "Materials",
+      "MAT_"
+    ],
+    [
+      "techniques",
+      "Techniques",
+      "TEC_"
+    ],
+    [
+      "scripts",
+      "Scripts",
+      "SCR_"
+    ],
+    [
+      "conditions",
+      "States of preservation",
+      "COND_"
+    ]
+  ],
+  "signs": [
+    [
+      "⸢ ⸣",
+      "Letters supplied by the editor: lost or damaged on the stone. TEI <supplied>."
+    ],
+    [
+      "⸤ ⸥",
+      "An abbreviation written out by the editor. TEI <expan> with <abbr> and <ex>."
+    ],
+    [
+      "dotted underline",
+      "Letters read with doubt. TEI <unclear>."
+    ],
+    [
+      "[---]",
+      "A gap: text lost, with its extent where known. TEI <gap>."
+    ],
+    [
+      "{ }",
+      "Letters the carver wrote in error. TEI <surplus>."
+    ],
+    [
+      "⟦ ⟧",
+      "Text erased on the stone. TEI <del>."
+    ],
+    [
+      "line number",
+      "The line of the inscription, numbered as it is carved. TEI <lb n=\"…\"/>."
+    ],
+    [
+      "||",
+      "A new column. TEI <cb/>."
+    ],
+    [
+      "blank space",
+      "Uncut space left on the stone (vacat). TEI <space/>."
+    ],
+    [
+      "⎣ ⎦ and ․․․",
+      "In the plain-text fields, taken over from contributors' documents: supplied letters are written ⎣ ⎦ and lost letters ․․․. They are plain characters, not TEI markup; search ignores them."
+    ]
+  ],
+  "access": [
+    [
+      "A record",
+      "{site}/inscriptions/<identifier>",
+      "A page with the text, place, bibliography and a suggested citation. The address is permanent."
+    ],
+    [
+      "A record's TEI/EpiDoc",
+      "{site}/inscriptions/<identifier>.xml",
+      "The full TEI file, validated against the EpiDoc 9.7 schema."
+    ],
+    [
+      "The whole corpus",
+      "{api}/inscriptions/tei-corpus/",
+      "One zip: a TEI file per record, a manifest, the licence and a CITATION.cff. Versioned releases for citation are made with the export_tei_corpus command."
+    ],
+    [
+      "Harvesting (OAI-PMH 2.0)",
+      "{site}/oai",
+      "Formats oai_dc and tei; one set per source (source:SRC_ARMEPIDOC…); selective by date; withdrawn records are reported as deleted."
+    ],
+    [
+      "The records as JSON",
+      "{api}/inscriptions/",
+      "Filters: search (normalised, across the texts), settlement, monument_type, condition__xml_id, source__xml_id, edition_basis, has_edition, has_image, year_from, year_to. Reading needs no account."
+    ],
+    [
+      "These vocabularies",
+      "{api}/vocabularies/",
+      "Every controlled term with its definition and how many records use it."
+    ],
+    [
+      "Every address",
+      "{site}/sitemap.xml",
+      "The sitemap lists every record."
+    ]
+  ]
+}

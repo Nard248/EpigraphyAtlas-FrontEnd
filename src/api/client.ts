@@ -31,6 +31,7 @@ import type {
   ApiMapMonumentFeatureCollection,
   ApiPlaceHierarchyCountry,
   ApiStatistics,
+  ApiVocabularies,
 } from './types';
 
 // Get API base URL from environment
@@ -268,6 +269,16 @@ class EpigraphyAPI {
 
   getInscriptionTeiUrl(id: number | string): string {
     return `${this.baseUrl}/inscriptions/${encodeURIComponent(String(id))}/tei/`;
+  }
+
+  /** The published authority files: every controlled term, its definition, and its use. */
+  async getVocabularies(): Promise<ApiVocabularies> {
+    return this.fetch('/vocabularies/');
+  }
+
+  /** The API's own address, for pages that document it. */
+  getBaseUrl(): string {
+    return this.baseUrl;
   }
 
   /** The whole corpus as one zip of TEI files with a manifest (always current). */

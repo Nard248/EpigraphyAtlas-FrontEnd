@@ -1,0 +1,25 @@
+.site-notice {
+  margin-top: var(--space-12);
+  padding: var(--space-4) var(--space-6);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-6);
+}
+
+.site-notice p {
+  margin: 0;
+}
+
+.site-notice a {
+  color: var(--color-primary);
+}
+
+.site-notice-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}

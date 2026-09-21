@@ -12,4 +12,4 @@ export {
   usePlacesQuery,
 } from './useAuthorityQueries';
 export { usePlaceHierarchyQuery } from './useHierarchyQuery';
-export { useStatsQuery } from './useStatsQuery';
+export { useStatsQuery, useVocabulariesQuery } from './useStatsQuery';

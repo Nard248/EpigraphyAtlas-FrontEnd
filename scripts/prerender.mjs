@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isoDay } from './prerender/html.mjs';
 import {
-  aboutDataPage, homePage, inscriptionPage, listPage, notFoundPage, redirectPage, robots, simplePage, sitemap,
+  aboutDataPage, dataModelPage, homePage, inscriptionPage, llmsTxt, listPage, notFoundPage, redirectPage, robots, simplePage, sitemap,
 } from './prerender/pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -114,6 +114,7 @@ async function main() {
     throw new Error(`the API listed ${rows.length} records but reported ${expected}`);
   }
   const stats = await get(`${API}/stats/`);
+  const vocab = await get(`${API}/vocabularies/`);
   const unsafe = rows.filter((r) => !SAFE_ID.test(r.xml_id)).map((r) => r.xml_id);
   if (unsafe.length) throw new Error(`identifiers that cannot be file names: ${unsafe.join(', ')}`);
   console.log(`prerender: ${rows.length} records from ${API}`);
@@ -171,19 +172,23 @@ async function main() {
     await write(`${p.slice(1)}.html`, simplePage(shell, { ...about, path: p }));
   }
   await write('about/data.html', aboutDataPage(shell, stats, { site: SITE }));
+  await write('about/data-model.html', dataModelPage(shell, vocab, { site: SITE, api: API }));
+  await write('llms.txt', llmsTxt({ site: SITE, api: API, total: rows.length }));
 
-  await write('sitemap.xml', sitemap([
+  const sitemapEntries = [
     { loc: `${SITE}/`, lastmod: isoDay(lastModified) },
     { loc: `${SITE}/inscriptions`, lastmod: isoDay(lastModified) },
     { loc: `${SITE}/map` },
     { loc: `${SITE}/about` },
     { loc: `${SITE}/about/data`, lastmod: isoDay(lastModified) },
+    { loc: `${SITE}/about/data-model`, lastmod: isoDay(lastModified) },
     ...records.map(({ detail }) => ({ loc: `${SITE}/inscriptions/${detail.xml_id}`, lastmod: isoDay(detail.updated_at) })),
-  ]));
+  ];
+  await write('sitemap.xml', sitemap(sitemapEntries));
   await write('robots.txt', robots(SITE));
 
   console.log(`prerender: ${records.length} record pages + TEI, ${redirects} redirects, sitemap `
-    + `(${records.length + 4} URLs) in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    + `(${sitemapEntries.length} URLs) in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 
 main().catch((err) => {

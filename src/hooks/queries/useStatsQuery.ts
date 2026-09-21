@@ -9,3 +9,11 @@ export function useStatsQuery() {
     staleTime: 5 * 60 * 1000,
   });
 }
+
+export function useVocabulariesQuery() {
+  return useQuery({
+    queryKey: ['vocabularies'],
+    queryFn: () => api.getVocabularies(),
+    staleTime: 60 * 60 * 1000,
+  });
+}

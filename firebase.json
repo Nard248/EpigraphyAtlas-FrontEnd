@@ -13,6 +13,11 @@
         "source": "/inscription/:id",
         "destination": "/inscriptions/:id",
         "type": 301
+      },
+      {
+        "source": "/oai",
+        "destination": "https://epigraphyatlasback-986826173967.europe-southwest1.run.app/oai",
+        "type": 302
       }
     ],
     "rewrites": [
@@ -22,10 +27,6 @@
       },
       {
         "source": "/admin/**",
-        "destination": "/app.html"
-      },
-      {
-        "source": "/inscriptions/**",
         "destination": "/app.html"
       },
       {

@@ -368,7 +368,10 @@ export function MapView({
         keyboard={interactive}
       >
         <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+          // the atlas's own licence stands beside the basemap's, as on every other page
+          attribution={'Data <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>'
+            + ' · images © credited owners · <a href="/about/data">About the data</a>'
+            + ' · &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
 

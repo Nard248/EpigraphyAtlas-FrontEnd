@@ -1,8 +1,10 @@
+// @vitest-environment node
+// (the prerender runs in Node; there is no DOM here, and import.meta.url must be a file URL)
 import { describe, expect, it } from 'vitest';
 import { citedPage, clip, esc, longDate, scriptJson } from './html.mjs';
 import {
-  aboutDataPage, bibliographyText, homePage, inscriptionPage, listPage, notFoundPage, redirectPage, renderPage,
-  robots, sitemap, titleOf,
+  aboutDataPage, bibliographyText, dataModelPage, homePage, inscriptionPage, listPage, notFoundPage, redirectPage, renderPage,
+  llmsTxt, robots, sitemap, titleOf,
 } from './pages.mjs';
 
 const SITE = 'https://armenianepigraphy.com';
@@ -169,6 +171,49 @@ describe('provenance and the data page', () => {
     for (const text of ['Community Narek C.', '580 records', 'With a photograph of the stone', 'Known gaps',
       '581–1998 CE', 'Checked against an image published here']) {
       expect(html).toContain(text);
+    }
+  });
+});
+
+describe('data model, licence footer and llms.txt', () => {
+  const vocab = {
+    identifiers: [{ prefix: 'ART', meaning: 'An inscription recorded by ArmEpiC.', urn: 'urn:armepic:artsakh:ins:' }],
+    vocabularies: {
+      object_types: [{ xml_id: 'OBJ_KHACHKAR', name_en: 'khachkar', name_hy: 'խաչքար', description_en: '', description_hy: '', records: 5 }],
+      inscription_types: [], materials: [], techniques: [], scripts: [],
+      conditions: [{ xml_id: 'COND_FAIR', name_en: 'fair', name_hy: 'բավարար', description_en: 'Readable, if worn.', description_hy: '', records: 3 }],
+      sources: [{ xml_id: 'SRC_ARMEPIDOC', name: 'ArmEpiDoc', description: '', url: '', records: 77 }],
+    },
+  };
+
+  it('the data model page is built from the shared content and the live vocabularies', () => {
+    const html = dataModelPage(SHELL, vocab, { site: SITE, api: 'https://api.test/api' });
+    for (const text of ['<link rel="canonical" href="https://armenianepigraphy.com/about/data-model" />',
+      'A record, field by field', 'date_gregorian_int', 'never mistakes',           // shared content
+      'OBJ_KHACHKAR', 'Not yet defined', 'Readable, if worn.', 'ArmEpiDoc',        // live vocabularies, gaps stated
+      'https://armenianepigraphy.com/oai', 'https://api.test/api/vocabularies/',   // addresses filled in
+      'urn:armepic:artsakh:ins:&lt;id&gt;']) {
+      expect(html).toContain(text);
+    }
+    expect(html).not.toContain('{site}');
+    expect(html).not.toContain('{api}');
+  });
+
+  it('every indexable page carries the licence for texts and for images; the 404 does not', () => {
+    for (const html of [homePage(SHELL, [], { site: SITE, corpusUrl: 'x', lastModified: '' }), listPage(SHELL, [], { site: SITE }),
+      inscriptionPage(SHELL, RECORD, { site: SITE, builtAt: 1 })]) {
+      expect(html).toContain('class="pr pr-foot"');
+      expect(html).toContain('rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/"');
+      expect(html).toContain('Images are not covered by this licence');
+    }
+    expect(notFoundPage(SHELL)).not.toContain('class="pr pr-foot"');   // the style rule may be there; the element is not
+  });
+
+  it('llms.txt says what the site is and where the data is', () => {
+    const txt = llmsTxt({ site: SITE, api: 'https://api.test/api', total: 657 });
+    for (const text of ['# Artsakh Epigraphy Atlas', '657 records', `${SITE}/inscriptions/<identifier>.xml`,
+      `${SITE}/oai?verb=Identify`, 'https://api.test/api/vocabularies/', 'CC BY-NC-SA 4.0']) {
+      expect(txt).toContain(text);
     }
   });
 });

@@ -683,3 +683,30 @@ export interface ApiInscriptionFilters {
   page?: number;
   page_size?: number;
 }
+
+// ─── Vocabularies (/api/vocabularies/) ─────────────────────
+
+export interface ApiVocabularyTerm {
+  xml_id: string;
+  name_en: string;
+  name_hy: string;
+  description_en: string;
+  description_hy: string;
+  /** How many records use the term */
+  records: number;
+}
+
+export interface ApiVocabularies {
+  identifiers: { prefix: string; meaning: string; urn: string }[];
+  vocabularies: {
+    object_types: ApiVocabularyTerm[];
+    inscription_types: ApiVocabularyTerm[];
+    materials: ApiVocabularyTerm[];
+    techniques: ApiVocabularyTerm[];
+    scripts: ApiVocabularyTerm[];
+    conditions: ApiVocabularyTerm[];
+    sources: { xml_id: string; name: string; description: string; url: string; records: number }[];
+    edition_basis: { value: string; label: string }[];
+    image_kinds: { value: string; label: string }[];
+  };
+}

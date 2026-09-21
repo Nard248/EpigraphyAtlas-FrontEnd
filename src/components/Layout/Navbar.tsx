@@ -66,9 +66,19 @@ export function Navbar() {
 
           {/* Indices dropdown hidden for now — routes still exist but are not surfaced */}
 
+          {/* What the corpus holds, how it was made, its gaps and its data model — the page a
+              reviewer looks for first, so it sits in the main navigation */}
+          <NavLink
+            to="/about/data"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            {getText({ en: 'Data', hy: 'Տվյալներ' })}
+          </NavLink>
+
           {/* About goes straight to the page (dropdown removed for now) */}
           <NavLink
             to="/about"
+            end
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >
             {getText({ en: 'About', hy: 'About' })}
