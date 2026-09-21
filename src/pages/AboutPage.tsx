@@ -257,6 +257,8 @@ export function AboutPage() {
               color: 'var(--color-text-light)',
               paddingLeft: '1.2em',
               display: 'grid',
+              gridTemplateColumns: 'minmax(0, 1fr)',
+              overflowWrap: 'anywhere',   // a long address wraps instead of widening the page on a phone
               gap: 'var(--space-2)',
             }}>
               <li>

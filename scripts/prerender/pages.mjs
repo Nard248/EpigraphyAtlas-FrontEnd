@@ -36,6 +36,8 @@ const STYLE = `<style>
 .pr-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .pr-table.pr-wide{max-width:none}.pr-table.pr-wide td,.pr-table.pr-wide th{text-align:left;vertical-align:top}
 .pr-table.pr-wide td:last-child{text-align:left}
+.pr code{overflow-wrap:anywhere}
+@media (max-width:640px){.pr-table.pr-wide{display:block;overflow-x:auto}}
 </style>`;
 
 function siteFoot() {

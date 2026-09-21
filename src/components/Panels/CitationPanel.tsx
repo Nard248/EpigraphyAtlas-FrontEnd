@@ -55,7 +55,8 @@ export function CitationPanel({ inscription }: { inscription: ApiInscriptionDeta
       <div className="citation-actions">
         <CopyButton text={citation} label={getText({ en: 'Copy citation', hy: 'Պատճենել հղումը' })} copiedLabel={getText({ en: 'Copied', hy: 'Պատճենված է' })} />
         <CopyButton text={permalink} label={getText({ en: 'Copy link', hy: 'Պատճենել հասցեն' })} copiedLabel={getText({ en: 'Copied', hy: 'Պատճենված է' })} />
-        <a className="citation-button" href={api.getInscriptionTeiUrl(inscription.xml_id)} download={`${inscription.xml_id}.xml`}>
+        {/* the permanent address, the one a scholar would copy and cite; the API URL is the fallback */}
+        <a className="citation-button" href={inscription.tei_url || api.getInscriptionTeiUrl(inscription.xml_id)} download={`${inscription.xml_id}.xml`}>
           {getText({ en: 'Download TEI XML', hy: 'Ներբեռնել TEI XML' })}
         </a>
       </div>

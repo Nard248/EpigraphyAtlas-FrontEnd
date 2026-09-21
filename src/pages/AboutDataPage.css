@@ -32,6 +32,8 @@
 }
 
 .about-data code {
+  overflow-wrap: anywhere;      /* a long address must wrap, not widen the page on a phone */
+  word-break: break-word;
   font-size: 0.9em;
   background-color: var(--color-bg-alt);
   padding: 1px 4px;

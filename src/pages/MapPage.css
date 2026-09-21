@@ -128,6 +128,7 @@
 .map-to-list-link {
   display: block;
   margin: var(--space-3) 0 var(--space-4);
+  padding: 0 var(--space-4);
   font-size: var(--text-sm);
   color: var(--color-primary);
 }
