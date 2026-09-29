@@ -108,7 +108,7 @@ export function InscriptionList({
                 <span className="inscription-source" title="Source">
                   <span
                     className="inscription-source-dot"
-                    style={{ background: colorOf(sourceStyles, inscription.source_xml_id) }}
+                    style={{ background: colorOf(sourceStyles, inscription.source_xml_id, inscription.source_color) }}
                     aria-hidden="true"
                   />
                   {inscription.source_name}

@@ -16,6 +16,11 @@ export interface InscriptionImage {
   mediumUrl?: string;
   caption: BilingualText;
   isDrawing: boolean;
+  /** photograph | drawing | page_scan */
+  kind?: 'photograph' | 'drawing' | 'page_scan';
+  kindLabel?: string;
+  /** This file's EXIF Orientation tag is wrong; the browser must not use it to rotate the image. */
+  ignoreExifOrientation: boolean;
 }
 
 export interface TypeReference {

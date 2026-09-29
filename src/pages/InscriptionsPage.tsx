@@ -132,18 +132,24 @@ export function InscriptionsPage() {
             <button
               className="inscriptions-view-toggle"
               onClick={() => setViewMode('table')}
+              disabled={isSmallPhone}
               style={{
                 padding: 'var(--space-2) var(--space-3)',
                 backgroundColor: effectiveViewMode === 'table' ? 'var(--color-primary)' : 'var(--color-bg-card)',
                 color: effectiveViewMode === 'table' ? 'var(--color-text-inverse)' : 'var(--color-text)',
                 border: '1px solid var(--color-border)',
                 borderRadius: 'var(--radius-md)',
-                cursor: 'pointer',
+                cursor: isSmallPhone ? 'not-allowed' : 'pointer',
+                opacity: isSmallPhone ? 0.4 : 1,
                 display: 'flex',
                 alignItems: 'center',
                 gap: 'var(--space-1)',
               }}
-              title="Table view"
+              // Below 480px this button used to look clickable but silently do nothing —
+              // `effectiveViewMode` always forces 'cards' there (table is unwieldy that
+              // narrow), so the button never picked up the active highlight either. Now it
+              // honestly shows as unavailable instead of looking broken.
+              title={isSmallPhone ? 'Table view is unavailable on narrow screens' : 'Table view'}
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                 <path d="M3 6h18M3 12h18M3 18h18" />
@@ -618,7 +624,7 @@ export function InscriptionsPage() {
                                 width: 8,
                                 height: 8,
                                 borderRadius: '50%',
-                                background: colorOf(sourceStyles, inscription.source_xml_id),
+                                background: colorOf(sourceStyles, inscription.source_xml_id, inscription.source_color),
                               }}
                             />
                             {inscription.source_name}
@@ -665,7 +671,20 @@ export function InscriptionsPage() {
                         <td>{inscription.display_date || '—'}</td>
                         <td>{inscription.place_name || '—'}</td>
                         <td>{inscription.object_type_name || '—'}</td>
-                        <td>{inscription.source_name || '—'}</td>
+                        <td>
+                          {inscription.source_name ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                              <span
+                                aria-hidden="true"
+                                style={{
+                                  width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0,
+                                  background: colorOf(sourceStyles, inscription.source_xml_id, inscription.source_color),
+                                }}
+                              />
+                              {inscription.source_name}
+                            </span>
+                          ) : '—'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>

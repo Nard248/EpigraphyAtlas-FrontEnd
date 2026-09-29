@@ -36,7 +36,16 @@ export function buildSourceStyles(sources: ApiSource[] | undefined | null): Sour
   }));
 }
 
-export function colorOf(styles: SourceStyle[], xmlId: string | null | undefined): string {
+const HEX_COLOR = /^#[0-9a-f]{6}$/i;
+
+/**
+ * A record's marker colour. `ownColor` — the source colour carried on the record itself
+ * (`source_color` from the list API) — is preferred when present, so a marker is never grey
+ * while `styles` (built from a separately-timed sources request) is still empty; `styles` is the
+ * fallback for callers that do not have it (and is how the aggregate legend gets its colours).
+ */
+export function colorOf(styles: SourceStyle[], xmlId: string | null | undefined, ownColor?: string | null): string {
+  if (ownColor && HEX_COLOR.test(ownColor)) return ownColor;
   return styles.find((s) => s.xmlId === xmlId)?.color ?? NEUTRAL_MARKER;
 }
 

@@ -203,40 +203,38 @@ export function InscriptionDetailPage() {
               </div>
             )}
 
-            {/* Text Editions & Translations */}
-            {(apiInscription?.edition_html || inscription.editionInterpretive || inscription.editionDiplomatic ||
-              inscription.translations.en || inscription.translations.hy) && (
-              <div style={{
-                marginTop: 'var(--space-6)',
-                backgroundColor: 'var(--color-bg-card)',
-                borderRadius: 'var(--radius-xl)',
-                padding: 'var(--space-6)',
-                boxShadow: 'var(--shadow-sm)',
+            {/* Text Editions & Translations — always shown: InscriptionTextTabs renders its own
+                "To be completed" placeholder when no edition/translation exists yet (item 5). */}
+            <div style={{
+              marginTop: 'var(--space-6)',
+              backgroundColor: 'var(--color-bg-card)',
+              borderRadius: 'var(--radius-xl)',
+              padding: 'var(--space-6)',
+              boxShadow: 'var(--shadow-sm)',
+            }}>
+              <h3 style={{
+                fontFamily: 'var(--font-heading)',
+                fontSize: 'var(--text-lg)',
+                fontWeight: 'var(--font-semibold)',
+                marginBottom: 'var(--space-2)',
+                color: 'var(--color-text)',
               }}>
-                <h3 style={{
-                  fontFamily: 'var(--font-heading)',
-                  fontSize: 'var(--text-lg)',
-                  fontWeight: 'var(--font-semibold)',
-                  marginBottom: 'var(--space-2)',
-                  color: 'var(--color-text)',
-                }}>
-                  {getText({ en: 'Inscription Text', hy: 'Inscription Text' })}
-                </h3>
-                {apiInscription && (
-                  <p style={{ marginBottom: 'var(--space-4)' }}>
-                    <BasisBadge basis={apiInscription.edition_basis} />
-                  </p>
-                )}
-                <InscriptionTextTabs
-                  editionHtml={apiInscription?.edition_html}
-                  editionDiplomatic={inscription.editionDiplomatic}
-                  editionInterpretive={inscription.editionInterpretive}
-                  translationEn={inscription.translations.en}
-                  translationHy={inscription.translations.hy}
-                />
-                <EditorialSigns />
-              </div>
-            )}
+                {getText({ en: 'Inscription Text', hy: 'Inscription Text' })}
+              </h3>
+              {apiInscription && (
+                <p style={{ marginBottom: 'var(--space-4)' }}>
+                  <BasisBadge basis={apiInscription.edition_basis} />
+                </p>
+              )}
+              <InscriptionTextTabs
+                editionHtml={apiInscription?.edition_html}
+                editionDiplomatic={inscription.editionDiplomatic}
+                editionInterpretive={inscription.editionInterpretive}
+                translationEn={inscription.translations.en}
+                translationHy={inscription.translations.hy}
+              />
+              <EditorialSigns />
+            </div>
           </div>
 
           {/* Right Column: Details */}

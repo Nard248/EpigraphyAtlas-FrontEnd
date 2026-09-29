@@ -18,14 +18,17 @@
   overflow: hidden;
 }
 
-/* Sidebar body wraps FilterPanel + InscriptionList. On desktop it simply fills
-   the sidebar column so the list keeps its flex:1 scroll behaviour. */
+/* Sidebar body wraps FilterPanel + InscriptionList. The filter panel has grown
+   (settlement, monument type, preservation, date range, search...) past one
+   screenful on shorter windows; the column now scrolls as a whole so the list
+   and the Apply button are never clipped and unreachable. The list still keeps
+   its own flex:1 scroll for the common case where the filters already fit. */
 .map-sidebar-body {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .map-main {

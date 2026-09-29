@@ -147,6 +147,15 @@
   box-shadow: 0 0 0 3px rgba(201, 162, 39, 0.25);
 }
 
+/* The header's copy of Apply, sized to sit beside the title so applying never needs a scroll
+   down past every field first. */
+.apply-btn-top {
+  flex: none;
+  padding: 0.3rem 0.7rem;
+  font-size: 0.75rem;
+  min-height: 30px;
+}
+
 .filter-results {
   margin-top: 1rem;
   padding-top: 0.75rem;

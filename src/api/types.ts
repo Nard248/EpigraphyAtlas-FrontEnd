@@ -335,6 +335,8 @@ export interface ApiInscriptionImage {
   kind_label?: string;
   folder_link: string;
   display_order: number;
+  /** This file's EXIF Orientation tag is known wrong; ignore it, the stored pixels are correct. */
+  ignore_exif_orientation?: boolean;
 }
 
 export interface ApiInscriptionDocument {
@@ -372,6 +374,9 @@ export interface ApiInscriptionListItem {
   thumbnail: string | null;
   source_xml_id: string | null;
   source_name: string | null;
+  /** The map marker colour for this record's source (#rrggbb), so a marker is never grey while
+   * a separate sources request is still in flight. */
+  source_color?: string | null;
   /** Facet values and the reading badge, so a list row needs no extra request */
   place_xml_id?: string | null;
   monument_type?: string | null;

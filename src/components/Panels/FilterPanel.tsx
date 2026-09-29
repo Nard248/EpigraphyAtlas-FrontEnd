@@ -119,6 +119,16 @@ export function FilterPanel({
             <span className="filter-badge">{appliedCount}</span>
           )}
         </h2>
+        {/* The form has grown past one screenful on shorter windows (see .filter-panel-body's
+            scroll below); a top submit means applying never requires scrolling past every field
+            to reach the bottom button first. */}
+        <button
+          type="submit"
+          className={`apply-btn apply-btn-top${isDirty ? ' is-dirty' : ''}`}
+          disabled={loading}
+        >
+          {getText({ en: 'Apply', hy: 'Կիրառել' })}
+        </button>
       </div>
 
       {loading && (

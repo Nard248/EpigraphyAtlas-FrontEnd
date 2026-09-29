@@ -175,11 +175,11 @@
   border-radius: 4px;
   box-shadow: 0 12px 48px rgba(0, 0, 0, 0.6);
   cursor: default;
-  /* Several originals carry a bogus EXIF Orientation tag while their pixels
-     are upright (verified across the whole collection, 2026-07). The 256/1024
-     derivatives are EXIF-stripped, so ignoring EXIF here keeps the lightbox
-     consistent with the gallery instead of rotating those images 90°. */
-  image-orientation: none;
+  /* EXIF orientation is trusted by default (correct for a normally-tagged photo) and overridden
+     per image, inline, only for the files whose tag is known wrong — see
+     InscriptionImage.ignore_exif_orientation and reports/data_update_2026_09_final/IMAGE_FIXES.md.
+     A blanket rule here previously ignored EXIF for every image, which was right for the files
+     with a bad tag but wrong for the (rarer) files with a correct one. */
 }
 
 .lightbox-content figcaption {

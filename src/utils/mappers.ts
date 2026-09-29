@@ -67,7 +67,9 @@ export function mapApiListItemToInscription(item: ApiInscriptionListItem): Inscr
     location: {
       locationDisplay: dedupeLocationDisplay([item.monument_name, item.place_name].filter(Boolean).join(', ')),
     },
-    images: item.thumbnail ? [{ url: item.thumbnail, caption: { en: '', hy: '' }, isDrawing: false }] : [],
+    images: item.thumbnail
+      ? [{ url: item.thumbnail, caption: { en: '', hy: '' }, isDrawing: false, ignoreExifOrientation: false }]
+      : [],
     translations: {},
     bibliography: [],
     source: item.source_xml_id
@@ -241,6 +243,9 @@ export function mapApiImageToInscriptionImage(image: ApiInscriptionImage): Inscr
       hy: image.description_hy || '',
     },
     isDrawing: image.is_drawing,
+    kind: image.kind,
+    kindLabel: image.kind_label,
+    ignoreExifOrientation: !!image.ignore_exif_orientation,
   };
 }
 

@@ -138,7 +138,7 @@ export function MapPage() {
         lng: ins.longitude,
         title,
         subtitle: subtitle || undefined,
-        color: colorOf(sourceStyles, ins.source_xml_id),
+        color: colorOf(sourceStyles, ins.source_xml_id, ins.source_color),
       });
     }
     return out;

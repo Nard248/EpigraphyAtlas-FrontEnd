@@ -75,6 +75,9 @@ export function ImageGallery({ images }: ImageGalleryProps) {
               alt={captionText || `Inscription image ${selectedIndex + 1}`}
               onError={handleImageError}
               onClick={() => setLightboxOpen(true)}
+              // thumbnailUrl/mediumUrl are already re-encoded upright and carry no EXIF; this
+              // only matters on the rare fallback to the raw original (see the flag's docstring)
+              style={currentImage.ignoreExifOrientation ? { imageOrientation: 'none' } : undefined}
             />
             <button
               type="button"
@@ -110,6 +113,7 @@ export function ImageGallery({ images }: ImageGalleryProps) {
                 onError={(e) => {
                   (e.target as HTMLImageElement).style.display = 'none';
                 }}
+                style={image.ignoreExifOrientation ? { imageOrientation: 'none' } : undefined}
               />
             </button>
           ))}
@@ -245,10 +249,13 @@ function ImageLightbox({
           src={fallback && current.mediumUrl ? current.mediumUrl : current.url}
           alt={captionText || `Inscription image ${index + 1}`}
           // CORS-enabled request: browsers ignore `image-orientation: none`
-          // (see the CSS) on opaque cross-origin images; the GCS bucket
-          // allows GET from any origin.
+          // on opaque cross-origin images; the GCS bucket allows GET from any origin.
           crossOrigin="anonymous"
           onError={() => setFallback(true)}
+          // The lightbox shows the raw original, EXIF and all. Trust the tag by default (that is
+          // what makes a correctly-tagged phone photo, e.g. one held in portrait, display the
+          // right way up) and only override it for the specific files whose tag is known wrong.
+          style={current.ignoreExifOrientation ? { imageOrientation: 'none' } : undefined}
         />
         <figcaption>
           {captionText && <span className="lightbox-caption">{captionText}</span>}
