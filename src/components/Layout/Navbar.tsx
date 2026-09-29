@@ -51,6 +51,13 @@ export function Navbar() {
           </NavLink>
 
           <NavLink
+            to="/search"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            {getText({ en: 'Search', hy: 'Որոնում' })}
+          </NavLink>
+
+          <NavLink
             to="/inscriptions"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
           >

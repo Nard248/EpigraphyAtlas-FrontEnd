@@ -661,6 +661,11 @@ export interface ApiInscriptionFilters {
   inscription_type__xml_id?: string;
   source__xml_id?: string;
   place__xml_id?: string;
+  scripts__xml_id?: string;
+  technique__xml_id?: string;
+  submonument__xml_id?: string;
+  /** inscriptions citing a bibliography entry (BIBL_…) */
+  bibliography?: string;
 
   // Facets (see core/filters.py): a settlement covers records on a monument and records
   // recorded only at settlement level; the year range keeps records dated to a span.
@@ -714,4 +719,81 @@ export interface ApiVocabularies {
     edition_basis: { value: string; label: string }[];
     image_kinds: { value: string; label: string }[];
   };
+}
+
+// ==================== Search (GET /api/search/, backend core/search_engine.py) ====================
+
+export type ApiSearchKind = 'place' | 'monument' | 'submonument' | 'term' | 'bibliography' | 'inscription';
+
+export interface ApiSearchSnippet {
+  field: string;
+  label: string;
+  /** HTML: the matched words in <mark>, everything else escaped by the server */
+  html: string;
+}
+
+export interface ApiSearchHit {
+  kind: ApiSearchKind;
+  id: string;
+  title: string;
+  title_hy: string;
+  subtitle: string;
+  url: string | null;
+  api_url: string | null;
+  score: number | null;
+  /** how the words were found: as written, through a spelling variant, or by similarity */
+  match: 'exact' | 'spelling' | 'fuzzy' | null;
+  matched_fields: string[];
+  snippets: ApiSearchSnippet[];
+  date: { text: string | null; not_before: number | null; not_after: number | null } | null;
+  location: { lat: number; lon: number } | null;
+  distance_km?: number;
+  thumbnail: string | null;
+  meta: Record<string, string | boolean | null>;
+}
+
+export interface ApiSearchFacetValue {
+  value: string;
+  label: string;
+  count: number;
+}
+
+export interface ApiSearchTerm {
+  text: string;
+  key: string | null;
+  phrase: boolean;
+}
+
+export interface ApiSearchResponse {
+  query: {
+    q: string;
+    mode: 'match' | 'fuzzy' | 'browse';
+    terms: ApiSearchTerm[];
+    excluded: ApiSearchTerm[];
+    scopes: string[];
+    kinds: string[];
+    filters: Record<string, string[]>;
+    year_from: number | null;
+    year_to: number | null;
+    sort: string;
+  };
+  count: number;
+  page: number;
+  page_size: number;
+  pages: number;
+  next: string | null;
+  previous: string | null;
+  results: ApiSearchHit[];
+  facets?: Record<string, ApiSearchFacetValue[]>;
+  did_you_mean?: string | null;
+}
+
+export interface ApiSearchSuggestion {
+  kind: ApiSearchKind;
+  id: string;
+  title: string;
+  title_hy: string;
+  subtitle: string;
+  url: string | null;
+  api_url: string | null;
 }

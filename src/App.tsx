@@ -13,6 +13,7 @@ import {
   MapPage,
   AboutPage,
   NotFoundPage,
+  SearchPage,
 } from './pages';
 
 // Lazy-loaded admin module (not in main bundle)
@@ -43,6 +44,7 @@ function App() {
         {/* All other pages use the standard RootLayout with Navbar and Footer */}
         <Route element={<RootLayout />}>
           <Route path="/" element={<HomePage />} />
+          <Route path="/search" element={<SearchPage />} />
           <Route path="/inscriptions" element={<InscriptionsPage />} />
           <Route path="/inscriptions/:id" element={<InscriptionDetailPage />} />
           {/* singular form some citations use; the hosting also answers it with a 301 */}

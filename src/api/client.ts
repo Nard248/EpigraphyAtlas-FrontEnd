@@ -32,6 +32,8 @@ import type {
   ApiPlaceHierarchyCountry,
   ApiStatistics,
   ApiVocabularies,
+  ApiSearchResponse,
+  ApiSearchSuggestion,
 } from './types';
 
 // Get API base URL from environment
@@ -420,6 +422,25 @@ class EpigraphyAPI {
 
   async getBibliographyItem(id: number | string): Promise<ApiBibliography> {
     return this.fetch(`/bibliography/${id}/`);
+  }
+
+  // ==================== Search ====================
+
+  /** One search over inscriptions, monuments, places, bibliography and vocabularies. The
+   * parameters are passed through as the API names them (q, kind, in, place, year_from …). */
+  async search(params: URLSearchParams | Record<string, string>): Promise<ApiSearchResponse> {
+    const query = new URLSearchParams(params).toString();
+    return this.fetch(`/search/${query ? `?${query}` : ''}`);
+  }
+
+  /** The API address of a search, for readers who want the results as data. */
+  searchUrl(params: URLSearchParams | Record<string, string>): string {
+    const query = new URLSearchParams(params).toString();
+    return `${this.baseUrl}/search/${query ? `?${query}` : ''}`;
+  }
+
+  async suggest(q: string, limit = 8): Promise<{ results: ApiSearchSuggestion[] }> {
+    return this.fetch(`/search/suggest/?${new URLSearchParams({ q, limit: String(limit) })}`);
   }
 
   async getInscriptionBibliography(params?: {

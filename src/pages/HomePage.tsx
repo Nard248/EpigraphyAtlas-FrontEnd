@@ -5,6 +5,7 @@ import { useDocumentHead } from '../hooks/useDocumentHead';
 import { Container } from '../components/Layout';
 import { useInscriptionsQuery } from '../hooks/queries';
 import { MapView } from '../components/Map';
+import { SearchBox } from '../components/Search';
 import type { MapInscriptionPoint } from '../components/Map';
 import './HomePage.css';
 import { inscriptionPath } from '../utils/permalink';
@@ -74,6 +75,17 @@ export function HomePage() {
               hy: 'Preserving the inscriptions of Armenian cultural heritage in Artsakh through digital documentation and scholarly research.',
             })}
           </p>
+          {/* one search over the whole atlas; the results page is /search */}
+          <div className="hero__search" style={{ maxWidth: '640px', margin: '0 auto var(--space-6)' }}>
+            <SearchBox
+              variant="hero"
+              placeholder={getText({
+                en: 'Search: Gandzasar, Վարդան, khachkar, ART0042…',
+                hy: 'Որոնում՝ Գանձասար, Վարդան, խաչքար…',
+              })}
+              onSubmit={(q) => navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search')}
+            />
+          </div>
           <div className="hero__actions" style={{
             display: 'flex',
             gap: 'var(--space-4)',

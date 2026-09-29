@@ -26,4 +26,8 @@ export const queryKeys = {
     places: () => ['hierarchy', 'places'] as const,
   },
   stats: () => ['stats'] as const,
+  search: {
+    results: (params: string) => ['search', 'results', params] as const,
+    suggest: (q: string) => ['search', 'suggest', q] as const,
+  },
 } as const;

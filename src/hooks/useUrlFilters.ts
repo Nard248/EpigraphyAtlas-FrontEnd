@@ -19,6 +19,11 @@ const TEXT_PARAMS: Record<string, keyof ApiInscriptionFilters> = {
   condition: 'condition__xml_id',
   monument_type: 'monument_type',
   basis: 'edition_basis',
+  material: 'material__xml_id',
+  script: 'scripts__xml_id',
+  technique: 'technique__xml_id',
+  part: 'submonument__xml_id',
+  bibl: 'bibliography',
 };
 const NUMBER_PARAMS: Record<string, keyof ApiInscriptionFilters> = {
   from: 'year_from',

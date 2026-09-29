@@ -4,5 +4,6 @@ export { InscriptionDetailPage } from './InscriptionDetailPage';
 export { MapPage } from './MapPage';
 export { AboutPage } from './AboutPage';
 export { NotFoundPage } from './NotFoundPage';
+export { SearchPage } from './SearchPage';
 export { AboutDataPage } from './AboutDataPage';
 export { AboutDataModelPage } from './AboutDataModelPage';
