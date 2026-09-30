@@ -213,7 +213,7 @@ describe('data model, licence footer and llms.txt', () => {
     const txt = llmsTxt({ site: SITE, api: 'https://api.test/api', total: 657 });
     for (const text of ['# Artsakh Epigraphy Atlas', '657 records', `${SITE}/inscriptions/<identifier>.xml`,
       `${SITE}/oai?verb=Identify`, 'https://api.test/api/vocabularies/', 'CC BY-NC-SA 4.0',
-      'https://api.test/api/search/?q=', `${SITE}/indices/names`, 'search_atlas']) {
+      'https://api.test/api/search/?q=', `${SITE}/indices/names`, 'search_atlas', 'https://api.test/mcp']) {
       expect(txt).toContain(text);
     }
   });
