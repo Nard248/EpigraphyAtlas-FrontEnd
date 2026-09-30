@@ -13,4 +13,4 @@ export {
 } from './useAuthorityQueries';
 export { usePlaceHierarchyQuery } from './useHierarchyQuery';
 export { useStatsQuery, useVocabulariesQuery } from './useStatsQuery';
-export { useSearchQuery, useSuggestQuery } from './useSearchQueries';
+export { useSearchQuery, useSuggestQuery, useCorpusFacets, useAllRecords } from './useSearchQueries';

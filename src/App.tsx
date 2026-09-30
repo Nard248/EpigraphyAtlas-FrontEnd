@@ -1,8 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, useParams } from 'react-router-dom';
-import { LanguageProvider, useLocalizedText } from './context/LanguageContext';
-import { RootLayout, Navbar, Container, PageHeader } from './components/Layout';
-import { useDocumentHead } from './hooks/useDocumentHead';
+import { LanguageProvider } from './context/LanguageContext';
+import { RootLayout, Navbar } from './components/Layout';
 import { inscriptionPath } from './utils/permalink';
 import {
   AboutDataModelPage,
@@ -15,6 +14,9 @@ import {
   NotFoundPage,
   SearchPage,
 } from './pages';
+import {
+  IndicesPage, PlacesIndexPage, TypesIndexPage, ChronologyIndexPage, NamesIndexPage,
+} from './pages/indices';
 
 // Lazy-loaded admin module (not in main bundle)
 const AdminAuthGate = lazy(() => import('./admin/auth/AdminAuthGate'));
@@ -54,10 +56,11 @@ function App() {
           <Route path="/about/methodology" element={<AboutPage />} />
           <Route path="/about/data" element={<AboutDataPage />} />
           <Route path="/about/data-model" element={<AboutDataModelPage />} />
-          <Route path="/indices" element={<PlaceholderPage title="Indices" />} />
-          <Route path="/indices/places" element={<PlaceholderPage title="Places Index" />} />
-          <Route path="/indices/types" element={<PlaceholderPage title="Object Types Index" />} />
-          <Route path="/indices/dates" element={<PlaceholderPage title="Chronology Index" />} />
+          <Route path="/indices" element={<IndicesPage />} />
+          <Route path="/indices/places" element={<PlacesIndexPage />} />
+          <Route path="/indices/types" element={<TypesIndexPage />} />
+          <Route path="/indices/dates" element={<ChronologyIndexPage />} />
+          <Route path="/indices/names" element={<NamesIndexPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Routes>
@@ -84,61 +87,6 @@ function MapLayout() {
 function SingularInscriptionRedirect() {
   const { id = '' } = useParams<{ id: string }>();
   return <Navigate replace to={inscriptionPath(id)} />;
-}
-
-/**
- * Placeholder page for routes not yet implemented
- */
-function PlaceholderPage({ title }: { title: string }) {
-  const getText = useLocalizedText();
-  useDocumentHead({ title, noindex: true });
-
-  return (
-    <div>
-      <PageHeader
-        title={title}
-        subtitle={getText({ en: 'This page is under construction', hy: 'This page is under construction' })}
-        breadcrumbs={[
-          { label: getText({ en: 'Home', hy: 'Home' }), to: '/' },
-          { label: title },
-        ]}
-      />
-      <Container>
-        <div style={{
-          textAlign: 'center',
-          padding: 'var(--space-16)',
-          color: 'var(--color-text-muted)',
-        }}>
-          <svg
-            width="64"
-            height="64"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1"
-            style={{ margin: '0 auto var(--space-4)' }}
-          >
-            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-          </svg>
-          <h2 style={{
-            fontFamily: 'var(--font-heading)',
-            fontSize: 'var(--text-xl)',
-            fontWeight: 'var(--font-semibold)',
-            marginBottom: 'var(--space-2)',
-            color: 'var(--color-text)',
-          }}>
-            {getText({ en: 'Coming Soon', hy: 'Coming Soon' })}
-          </h2>
-          <p>
-            {getText({
-              en: 'This section is currently being developed. Check back soon!',
-              hy: 'This section is currently being developed. Check back soon!',
-            })}
-          </p>
-        </div>
-      </Container>
-    </div>
-  );
 }
 
 export default App;

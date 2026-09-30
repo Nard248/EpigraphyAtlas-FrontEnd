@@ -749,7 +749,7 @@ export interface ApiSearchHit {
   location: { lat: number; lon: number } | null;
   distance_km?: number;
   thumbnail: string | null;
-  meta: Record<string, string | boolean | null>;
+  meta: Record<string, string | boolean | null | string[]>;
 }
 
 export interface ApiSearchFacetValue {

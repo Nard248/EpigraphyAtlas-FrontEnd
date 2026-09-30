@@ -158,7 +158,9 @@ function FacetGroup({ label, values, selected, onToggle }: {
   label: string; values: ApiSearchFacetValue[]; selected: string[]; onToggle: (value: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const shown = expanded ? values : values.slice(0, 6);
+  // centuries read in time order, everything else by how often it occurs
+  const ordered = label === 'Century' ? [...values].sort((a, b) => Number(a.value) - Number(b.value)) : values;
+  const shown = expanded ? ordered : ordered.slice(0, 6);
   // keep a selected value visible even when it is not among the first few
   const extra = selected.filter((s) => !shown.some((v) => v.value === s))
     .map((s) => values.find((v) => v.value === s)).filter(Boolean) as ApiSearchFacetValue[];

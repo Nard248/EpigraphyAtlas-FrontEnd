@@ -1,0 +1,375 @@
+.indices {
+  padding-bottom: var(--space-12);
+}
+
+.indices code {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.indices__status { color: var(--color-text-muted); margin: var(--space-6) 0; }
+.indices__error { color: var(--color-error); margin: var(--space-6) 0; }
+
+.indices__lede,
+.indices__note {
+  max-width: 72ch;
+  color: var(--color-text-light);
+  line-height: var(--leading-relaxed);
+}
+
+.indices__lede { margin: var(--space-6) 0 var(--space-4); }
+.indices__section .indices__lede { margin-top: 0; }
+.indices__note { font-size: var(--text-sm); margin-top: var(--space-6); }
+
+.indices__count {
+  margin-left: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  font-weight: var(--font-normal);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- landing --- */
+
+.indices__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+  margin: var(--space-8) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indices__card {
+  display: block;
+  height: 100%;
+  padding: var(--space-6);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.indices__card:hover,
+.indices__card:focus-visible {
+  border-color: var(--color-primary-200);
+  box-shadow: 0 4px 16px rgba(30, 58, 95, 0.08);
+}
+
+.indices__card h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  color: var(--color-primary);
+}
+
+.indices__card p { margin: 0 0 var(--space-3); color: var(--color-text-light); line-height: var(--leading-relaxed); }
+.indices__stat { font-size: var(--text-sm); color: var(--color-earth) !important; font-weight: var(--font-medium); }
+
+/* --- toolbar, jump links, sections --- */
+
+.indices__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 var(--space-4);
+}
+
+.indices__toolbar input[type='search'] {
+  flex: 1 1 280px;
+  max-width: 440px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base);
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-md);
+}
+
+.indices__jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-4) 0;
+  font-size: var(--text-sm);
+}
+
+.indices__jump a { color: var(--color-primary-light); }
+
+.indices__section {
+  margin-top: var(--space-8);
+  scroll-margin-top: var(--space-16);
+}
+
+.indices__section h2,
+.indices__chart-title {
+  margin: 0 0 var(--space-3);
+  padding-bottom: var(--space-2);
+  font-family: var(--font-heading);
+  font-size: var(--text-xl);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.indices__chart-title { margin-top: var(--space-8); }
+
+/* --- places --- */
+
+.places-index,
+.places-index__monuments,
+.names-index,
+.dates-index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.places-index > li {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.places-index__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.places-index__name { font-weight: var(--font-semibold); color: var(--color-primary); }
+.places-index__hy { font-family: var(--font-inscription); color: var(--color-text); }
+.places-index__other { font-size: var(--text-sm); color: var(--color-text-muted); font-style: italic; }
+.places-index__map { font-size: var(--text-sm); color: var(--color-primary-light); margin-left: auto; }
+
+.places-index__monuments {
+  margin: var(--space-1) 0 0 var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.places-index__monuments li { padding: 2px 0; }
+.places-index__monuments a { color: var(--color-text); }
+
+/* --- types --- */
+
+.types-index {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+}
+
+.types-index th {
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+  color: var(--color-text-muted);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.types-index td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-border-light);
+  vertical-align: top;
+}
+
+.types-index td:nth-child(2) { font-family: var(--font-inscription); }
+.types-index .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.types-index__description { color: var(--color-text-light); max-width: 48ch; }
+.types-index .is-unused { color: var(--color-text-muted); }
+
+/* --- names --- */
+
+.names-index__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 0 var(--space-10);
+}
+
+.names-index li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.names-index a { font-family: var(--font-inscription); font-size: var(--text-lg); color: var(--color-primary); }
+.names-index__latin { font-style: italic; color: var(--color-text-light); }
+.names-index .indices__count { margin-left: auto; }
+
+/* --- chronology --- */
+
+.dates-index li {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border-light);
+}
+
+.dates-index__date { font-variant-numeric: tabular-nums; color: var(--color-earth); font-weight: var(--font-medium); }
+.dates-index__where { color: var(--color-text-muted); font-size: var(--text-sm); }
+
+.indices__pager {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.indices__pager button {
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.indices__pager button:disabled { opacity: 0.45; cursor: default; }
+
+/* the chart: one series (#2b62b0 — validated: lightness band, chroma floor, 3:1 on the page) */
+.century-chart {
+  --bar: #2b62b0;
+  --bar-strong: #1e3a5f;
+  margin: var(--space-4) 0 0;
+  max-width: 820px;
+}
+
+.century-chart__plot {
+  position: relative;
+  height: 240px;
+  margin-left: 2.5em;
+  margin-top: 3.5rem;          /* room for the tooltip, which sits above the columns */
+}
+
+.century-chart__grid { position: absolute; inset: 0; pointer-events: none; }
+
+.century-chart__tick {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid var(--color-border-light);
+}
+
+.century-chart__tick span {
+  position: absolute;
+  right: calc(100% + 6px);
+  transform: translateY(-50%);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.century-chart__columns {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--color-border-dark);
+}
+
+.century-chart__slot {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 1px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.century-chart__slot:disabled { cursor: default; }
+
+.century-chart__slot:focus-visible {
+  outline: 2px solid var(--color-primary-200);
+  outline-offset: -2px;
+}
+
+.century-chart__bar {
+  position: relative;
+  width: min(24px, 100%);
+  min-height: 0;
+  background: var(--bar);
+  border-radius: 4px 4px 0 0;
+  transition: background var(--transition-fast);
+}
+
+.century-chart__slot:hover .century-chart__bar,
+.century-chart__slot:focus-visible .century-chart__bar,
+.century-chart__slot.is-selected .century-chart__bar {
+  background: var(--bar-strong);
+}
+
+.century-chart__value {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+  color: var(--color-text);
+  white-space: nowrap;
+}
+
+.century-chart__slot.is-selected .century-chart__value { text-decoration: underline; }
+
+.century-chart__tooltip {
+  position: absolute;
+  top: -0.5rem;
+  transform: translate(-50%, -100%);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--text-xs);
+  line-height: var(--leading-snug);
+  color: var(--color-text);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.century-chart__axis {
+  display: flex;
+  margin-left: 2.5em;
+  padding-top: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.century-chart__axis span { flex: 1; text-align: center; }
+
+.century-chart__caption {
+  margin: var(--space-1) 0 0 2.5em;
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+.century-chart__table { margin-top: var(--space-3); font-size: var(--text-sm); }
+.century-chart__table summary { cursor: pointer; color: var(--color-primary-light); }
+.century-chart__table table { border-collapse: collapse; margin-top: var(--space-2); }
+.century-chart__table th,
+.century-chart__table td { padding: 2px var(--space-3); text-align: left; border-bottom: 1px solid var(--color-border-light); }
+.century-chart__table td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 600px) {
+  .types-index th:nth-child(3),
+  .types-index td:nth-child(3) { display: none; }
+  /* long Armenian terms (հիշատակագրային) must wrap rather than widen the page */
+  .types-index { table-layout: fixed; }
+  .types-index th:nth-child(1) { width: 40%; }
+  .types-index th:nth-child(2) { width: 38%; }
+  .types-index th, .types-index td { overflow-wrap: anywhere; }
+  .types-index th.num { white-space: normal; letter-spacing: 0; }
+  .century-chart__plot { height: 200px; }
+  .dates-index li { grid-template-columns: 1fr; gap: 0; }
+}

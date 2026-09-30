@@ -71,7 +71,13 @@ export function Navbar() {
             {getText({ en: 'Map', hy: 'Map' })}
           </NavLink>
 
-          {/* Indices dropdown hidden for now — routes still exist but are not surfaced */}
+          {/* The indices of the corpus: places, types, chronology, names */}
+          <NavLink
+            to="/indices"
+            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+          >
+            {getText({ en: 'Indices', hy: 'Ցանկեր' })}
+          </NavLink>
 
           {/* What the corpus holds, how it was made, its gaps and its data model — the page a
               reviewer looks for first, so it sits in the main navigation */}

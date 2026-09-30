@@ -544,6 +544,12 @@ Every record has a permanent identifier (ART0042, DHV5_0042) and a permanent add
 - Record as TEI/EpiDoc XML: ${site}/inscriptions/<identifier>.xml
 - [Sitemap](${site}/sitemap.xml)
 
+## Search and indices
+- [Search](${site}/search?q=Gandzasar): inscriptions, monuments, settlements, publications and terms at once; Armenian or any romanisation (Gandzasar = Ganjasar = Գանձասար); editorial brackets need not be typed
+- Search as data: ${api}/search/?q=<words> (JSON: ranked results with matched passages; filters by place, monument, object type, century, person named, date range, distance; facet counts with facets=true) and ${api}/search/suggest/?q=<name> (identifiers for a name)
+- Indices: [places](${site}/indices/places), [types](${site}/indices/types), [chronology](${site}/indices/dates), [names in the texts](${site}/indices/names)
+- MCP server for AI assistants (search_atlas, resolve_name, list_values, get_inscription, get_inscription_tei, get_record): the mcp_server package of the backend, over this same API
+
 ## Data and documentation
 - [About the data](${site}/about/data): coverage, provenance and known gaps
 - [Data model](${site}/about/data-model): fields, identifiers, controlled vocabularies, editorial signs
