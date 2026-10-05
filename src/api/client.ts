@@ -81,6 +81,20 @@ function authHeaders(): Record<string, string> {
   return token ? { Authorization: `Token ${token}` } : {};
 }
 
+/** A personal key for editing through the admin MCP server (backend core/mcp_keys.py). */
+export interface McpKey {
+  id: number;
+  name: string;
+  prefix: string;
+  created_at: string;
+  expires_at: string;
+  last_used_at: string | null;
+  revoked_at: string | null;
+  active: boolean;
+  /** only in the answer to its creation, never again */
+  key?: string;
+}
+
 export interface AdminUser {
   username: string;
   name: string;
@@ -239,6 +253,25 @@ class EpigraphyAPI {
   }
 
   /** Who the stored token belongs to; throws if it is no longer valid. */
+  // ==================== Editing through AI assistants ====================
+
+  /** Where the editors' MCP server answers: the API's own host, /mcp/admin. */
+  mcpAdminUrl(): string {
+    return `${this.baseUrl.replace(/\/api\/?$/, '')}/mcp/admin`;
+  }
+
+  async getMcpKeys(): Promise<{ keys: McpKey[]; default_days: number; max_days: number }> {
+    return this.fetch('/auth/mcp-keys/');
+  }
+
+  async createMcpKey(name: string, days: number): Promise<McpKey> {
+    return this.fetch('/auth/mcp-keys/', { method: 'POST', body: JSON.stringify({ name, days }) });
+  }
+
+  async revokeMcpKey(id: number): Promise<void> {
+    return this.remove('/auth/mcp-keys/', id);
+  }
+
   async me(): Promise<{ user: AdminUser }> {
     return this.fetch<{ user: AdminUser }>('/auth/me/');
   }

@@ -24,6 +24,7 @@ const AdminLayout = lazy(() => import('./admin/layout/AdminLayout'));
 const AdminDashboard = lazy(() => import('./admin/pages/AdminDashboard'));
 const AdminEntityPage = lazy(() => import('./admin/pages/AdminEntityPage'));
 const AdminEditorPage = lazy(() => import('./admin/pages/AdminEditorPage'));
+const AdminAiEditingPage = lazy(() => import('./admin/pages/AdminAiEditingPage'));
 
 function App() {
   return (
@@ -36,6 +37,7 @@ function App() {
           </Suspense>
         }>
           <Route index element={<Suspense fallback={null}><AdminDashboard /></Suspense>} />
+          <Route path="ai-editing" element={<Suspense fallback={null}><AdminAiEditingPage /></Suspense>} />
           <Route path=":entitySlug" element={<Suspense fallback={null}><AdminEntityPage /></Suspense>} />
           <Route path="inscriptions/:id/editor" element={<Suspense fallback={null}><AdminEditorPage /></Suspense>} />
         </Route>
