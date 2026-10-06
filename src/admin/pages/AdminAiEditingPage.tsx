@@ -116,13 +116,19 @@ export default function AdminAiEditingPage() {
         <ol className="ai-editing__steps">
           <li>In Claude (claude.ai or the desktop app): <em>Settings → Connectors → Add custom connector</em>.</li>
           <li>Name it, e.g. <q>Epigraphy (editing)</q>, and use this address:<CopyField value={url} label="Editors' MCP address" /></li>
-          <li>Authentication: choose <strong>No sign-in</strong>.</li>
-          <li>Under <em>Request headers</em> → <em>Add header</em>: name <code>X-Atlas-Key</code>, value: your key.</li>
+          <li>
+            Authentication: choose <strong>No sign-in</strong> (Claude may have pre-selected <em>Sign in now</em>; the orange
+            warning that follows can be ignored — the key below takes the place of a sign-in).
+          </li>
+          <li>
+            Under <em>Request headers</em> → <em>Add header</em>: pick <code>x-api-key</code> from the list of header names and
+            paste your key as its value. (Claude accepts only the names in its list; a custom name is refused.)
+          </li>
           <li>Add it, switch it on in a chat, and ask — e.g. <q>Correct the English translation of ART0004: …</q>.</li>
         </ol>
         <p className="ai-editing__note">
           Claude shows each edit before saving it and asks you to confirm. Claude Code:{' '}
-          <code>claude mcp add --transport http atlas-editing {url} --header "X-Atlas-Key: amk_…"</code>
+          <code>claude mcp add --transport http atlas-editing {url} --header "x-api-key: amk_…"</code>
         </p>
       </section>
 
