@@ -3,6 +3,7 @@ import { api } from '../api';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useDocumentHead } from '../hooks/useDocumentHead';
 import { PartnerLogos } from '../components/Partners/PartnerLogos';
+import { Contributors } from '../components/Partners/Contributors';
 import '../styles/components/about.css';
 
 export function AboutPage() {
@@ -199,6 +200,7 @@ export function AboutPage() {
               })}
             </p>
             <PartnerLogos />
+            <Contributors />
           </section>
 
           {/* Contact */}

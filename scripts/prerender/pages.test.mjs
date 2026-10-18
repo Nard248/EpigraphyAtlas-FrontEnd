@@ -205,6 +205,8 @@ describe('data model, licence footer and llms.txt', () => {
       expect(html).toContain('class="pr pr-foot"');
       expect(html).toContain('rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/"');
       expect(html).toContain('Images are not covered by this licence');
+      expect(html).toContain('Armenian Culture In Numbers');
+      expect(html).toContain('Mane Melikyan, Marta Mkrtchyan, Narek Chilingaryan');
     }
     expect(notFoundPage(SHELL)).not.toContain('class="pr pr-foot"');   // the style rule may be there; the element is not
   });

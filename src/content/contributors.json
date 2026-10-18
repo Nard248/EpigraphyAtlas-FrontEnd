@@ -1,0 +1,14 @@
+{
+  "_comment": "Groups and volunteers who contributed records to the atlas. Read by the site footer (SiteNotice), the About page and the pre-rendered pages (scripts/prerender/pages.mjs).",
+  "contributors": [
+    {
+      "name": "Armenian Culture In Numbers",
+      "kind": "Volunteer initiative",
+      "href": "https://www.facebook.com/ArmCulture.In.Numbers/",
+      "logo": "/images/partners/armenian-culture-in-numbers.jpg",
+      "people": ["Mane Melikyan", "Marta Mkrtchyan", "Narek Chilingaryan"],
+      "contribution": "the 580 records from the Divan of Armenian Inscriptions, vol. 5 (S. Barkhudaryan, 1982), transcribed and catalogued by the group",
+      "short": "Divan V records"
+    }
+  ]
+}

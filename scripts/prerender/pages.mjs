@@ -7,6 +7,7 @@ import { citedPage, clip, esc, isoDay, longDate, num, scriptJson, textOf } from 
 
 // the data model's prose lives in one file the app reads too, so the two cannot drift
 const MODEL = JSON.parse(readFileSync(new URL('../../src/content/dataModel.json', import.meta.url), 'utf8'));
+const { contributors: CONTRIBUTORS } = JSON.parse(readFileSync(new URL('../../src/content/contributors.json', import.meta.url), 'utf8'));
 
 export const SITE_NAME = 'Artsakh Epigraphy Atlas';
 export const DEFAULT_LICENCE = {
@@ -43,7 +44,10 @@ const STYLE = `<style>
 function siteFoot() {
   return '<footer class="pr pr-foot"><p>Texts and data: '
     + `<a rel="license" href="${DEFAULT_LICENCE.url}">${DEFAULT_LICENCE.name}</a>. ${esc(DEFAULT_LICENCE.images)}</p>`
-    + '<p><a href="/about/data">About the data</a> · <a href="/about/data-model">Data model</a></p></footer>';
+    + '<p><a href="/about/data">About the data</a> · <a href="/about/data-model">Data model</a></p>'
+    + CONTRIBUTORS.map((c) => `<p>Contributions: ${esc(c.short)} by <a href="${esc(c.href)}">${esc(c.name)}</a>`
+      + ` — ${esc(c.people.join(', '))}.</p>`).join('')
+    + '</footer>';
 }
 
 function siteBar() {
