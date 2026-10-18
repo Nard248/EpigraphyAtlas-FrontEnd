@@ -6,6 +6,57 @@ import { PartnerLogos } from '../components/Partners/PartnerLogos';
 import { Contributors } from '../components/Partners/Contributors';
 import '../styles/components/about.css';
 
+// Project overview and methodology, as written by the project's scholars (October 2026)
+const OVERVIEW = [
+  `The Artsakh Epigraphy Atlas brings together scholarly research and community documentation to preserve
+  and share the Armenian epigraphic heritage of Artsakh (Nagorno-Karabakh). Inscriptions on monasteries,
+  churches, khachkars and other monuments offer valuable evidence of the region’s history, language, and
+  cultural and religious life.`,
+  `The Atlas builds on ArtsakhEpiC, the regional corpus within ArmEpiC — the Armenian Epigraphic Corpus,
+  initiated at EPFL’s Digital Humanities Laboratory. The methodology, corpus structure, documentation
+  templates, controlled vocabularies and TEI/EpiDoc encoding framework developed within ArmEpiC provide the
+  scholarly foundation for the collection, including community contributions.`,
+  `Combining traditional epigraphic scholarship with digital humanities methods, the Atlas enables
+  researchers, students and the public to explore inscriptions alongside their historical, material and
+  geographical contexts.`,
+];
+
+const METHODOLOGY = [
+  {
+    title: 'TEI/EpiDoc Encoding',
+    paragraphs: [
+      `Inscriptions are progressively encoded following the international TEI/EpiDoc guidelines, adapted to
+      the specific features of Armenian epigraphy. The encoding captures both the text and its editorial
+      interpretation, including abbreviation expansions, restorations, uncertain readings and lost passages.`,
+      `This approach supports structured publication, scholarly reuse and interoperability with other
+      digital epigraphic resources.`,
+    ],
+  },
+  {
+    title: 'Documentation Standards',
+    paragraphs: [
+      `Shared documentation templates organise information about inscriptions, their physical supports and
+      their historical contexts, providing a consistent structure for scholarly records and community
+      contributions.`,
+      `Depending on the available evidence, records include transcriptions, translations into modern
+      Armenian and English, dates expressed in the Armenian and Gregorian calendars, object classifications,
+      materials, techniques, scripts, condition assessments, locations and bibliographic references.
+      Photographs, drawings and published sources support the documentation where available. Records are
+      progressively supplemented and reviewed.`,
+    ],
+  },
+  {
+    title: 'Authority Files',
+    paragraphs: [
+      `Shared authority files and controlled vocabularies organise places, monuments, object types,
+      inscription types, materials, techniques, scripts, chronological periods and bibliographic sources.`,
+      `These resources support consistent terminology and identification across the collection, help
+      integrate contributions from different sources, and enable searching, filtering and connections
+      between related records.`,
+    ],
+  },
+];
+
 export function AboutPage() {
   const getText = useLocalizedText();
   // /about/team and /about/methodology show this same page, so they share its address
@@ -42,37 +93,16 @@ export function AboutPage() {
             }}>
               {getText({ en: 'Project Overview', hy: 'Project Overview' })}
             </h2>
-            <p style={{
-              fontSize: 'var(--text-lg)',
-              lineHeight: 'var(--leading-relaxed)',
-              color: 'var(--color-text-light)',
-              marginBottom: 'var(--space-4)',
-            }}>
-              {getText({
-                en: `The Artsakh Epigraphy Atlas is a comprehensive digital resource dedicated to documenting,
-                preserving, and making accessible the rich epigraphic heritage of Artsakh (Nagorno-Karabakh).
-                This region, home to numerous medieval Armenian monasteries, churches, and monuments, contains
-                thousands of inscriptions that bear witness to centuries of Armenian cultural and religious life.`,
-                hy: `The Artsakh Epigraphy Atlas is a comprehensive digital resource dedicated to documenting,
-                preserving, and making accessible the rich epigraphic heritage of Artsakh (Nagorno-Karabakh).
-                This region, home to numerous medieval Armenian monasteries, churches, and monuments, contains
-                thousands of inscriptions that bear witness to centuries of Armenian cultural and religious life.`,
-              })}
-            </p>
-            <p style={{
-              fontSize: 'var(--text-lg)',
-              lineHeight: 'var(--leading-relaxed)',
-              color: 'var(--color-text-light)',
-            }}>
-              {getText({
-                en: `Our project combines traditional epigraphic scholarship with modern digital humanities
-                methodologies, creating an interactive platform where researchers, students, and the public
-                can explore these invaluable historical documents.`,
-                hy: `Our project combines traditional epigraphic scholarship with modern digital humanities
-                methodologies, creating an interactive platform where researchers, students, and the public
-                can explore these invaluable historical documents.`,
-              })}
-            </p>
+            {OVERVIEW.map((text) => (
+              <p key={text.slice(0, 40)} style={{
+                fontSize: 'var(--text-lg)',
+                lineHeight: 'var(--leading-relaxed)',
+                color: 'var(--color-text-light)',
+                marginBottom: 'var(--space-4)',
+              }}>
+                {getText({ en: text, hy: text })}
+              </p>
+            ))}
           </section>
 
           {/* Methodology */}
@@ -86,93 +116,32 @@ export function AboutPage() {
             }}>
               {getText({ en: 'Methodology', hy: 'Methodology' })}
             </h2>
-            <div className="about-card" style={{
-              backgroundColor: 'var(--color-bg-alt)',
-              borderRadius: 'var(--radius-xl)',
-              marginBottom: 'var(--space-4)',
-            }}>
-              <h3 style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: 'var(--text-lg)',
-                fontWeight: 'var(--font-semibold)',
-                marginBottom: 'var(--space-3)',
-                color: 'var(--color-text)',
+            {METHODOLOGY.map((card, index) => (
+              <div key={card.title} className="about-card" style={{
+                backgroundColor: 'var(--color-bg-alt)',
+                borderRadius: 'var(--radius-xl)',
+                marginBottom: index < METHODOLOGY.length - 1 ? 'var(--space-4)' : undefined,
               }}>
-                TEI/EpiDoc Encoding
-              </h3>
-              <p style={{
-                color: 'var(--color-text-light)',
-                lineHeight: 'var(--leading-relaxed)',
-              }}>
-                {getText({
-                  en: `All inscriptions are encoded using the TEI/EpiDoc standard, an XML-based schema
-                  specifically designed for epigraphic texts. This approach ensures interoperability with
-                  other digital epigraphy projects and provides a rigorous framework for capturing the
-                  complexities of historical inscriptions.`,
-                  hy: `All inscriptions are encoded using the TEI/EpiDoc standard, an XML-based schema
-                  specifically designed for epigraphic texts. This approach ensures interoperability with
-                  other digital epigraphy projects and provides a rigorous framework for capturing the
-                  complexities of historical inscriptions.`,
-                })}
-              </p>
-            </div>
-            <div className="about-card" style={{
-              backgroundColor: 'var(--color-bg-alt)',
-              borderRadius: 'var(--radius-xl)',
-              marginBottom: 'var(--space-4)',
-            }}>
-              <h3 style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: 'var(--text-lg)',
-                fontWeight: 'var(--font-semibold)',
-                marginBottom: 'var(--space-3)',
-                color: 'var(--color-text)',
-              }}>
-                Documentation Standards
-              </h3>
-              <p style={{
-                color: 'var(--color-text-light)',
-                lineHeight: 'var(--leading-relaxed)',
-              }}>
-                {getText({
-                  en: `Each inscription record includes comprehensive metadata: original text, translations
-                  into modern Armenian and English, dating information (both Armenian and Gregorian calendars),
-                  object classification, material and technique descriptions, condition assessments, and
-                  geographic coordinates.`,
-                  hy: `Each inscription record includes comprehensive metadata: original text, translations
-                  into modern Armenian and English, dating information (both Armenian and Gregorian calendars),
-                  object classification, material and technique descriptions, condition assessments, and
-                  geographic coordinates.`,
-                })}
-              </p>
-            </div>
-            <div className="about-card" style={{
-              backgroundColor: 'var(--color-bg-alt)',
-              borderRadius: 'var(--radius-xl)',
-            }}>
-              <h3 style={{
-                fontFamily: 'var(--font-heading)',
-                fontSize: 'var(--text-lg)',
-                fontWeight: 'var(--font-semibold)',
-                marginBottom: 'var(--space-3)',
-                color: 'var(--color-text)',
-              }}>
-                Authority Files
-              </h3>
-              <p style={{
-                color: 'var(--color-text-light)',
-                lineHeight: 'var(--leading-relaxed)',
-              }}>
-                {getText({
-                  en: `We maintain controlled vocabularies for places, object types, inscription types,
-                  materials, scripts, and chronological periods. These authority files ensure consistency
-                  across the database and facilitate advanced searching and filtering.`,
-                  hy: `We maintain controlled vocabularies for places, object types, inscription types,
-                  materials, scripts, and chronological periods. These authority files ensure consistency
-                  across the database and facilitate advanced searching and filtering.`,
-                })}
-              </p>
-            </div>
+                <h3 style={{
+                  fontFamily: 'var(--font-heading)',
+                  fontSize: 'var(--text-lg)',
+                  fontWeight: 'var(--font-semibold)',
+                  marginBottom: 'var(--space-3)',
+                  color: 'var(--color-text)',
+                }}>
+                  {card.title}
+                </h3>
+                {card.paragraphs.map((text, i) => (
+                  <p key={i} style={{
+                    color: 'var(--color-text-light)',
+                    lineHeight: 'var(--leading-relaxed)',
+                    marginTop: i > 0 ? 'var(--space-3)' : undefined,
+                  }}>
+                    {getText({ en: text, hy: text })}
+                  </p>
+                ))}
+              </div>
+            ))}
           </section>
 
           {/* Partners */}
