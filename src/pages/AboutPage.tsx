@@ -1,10 +1,13 @@
+import { Link } from 'react-router-dom';
 import { Container, PageHeader } from '../components/Layout';
 import { api } from '../api';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useDocumentHead } from '../hooks/useDocumentHead';
 import { PartnerLogos } from '../components/Partners/PartnerLogos';
 import { Contributors } from '../components/Partners/Contributors';
+import teamData from '../content/team.json';
 import '../styles/components/about.css';
+import './TeamPage.css';
 
 // Project overview and methodology, as written by the project's scholars (October 2026)
 const OVERVIEW = [
@@ -59,10 +62,10 @@ const METHODOLOGY = [
 
 export function AboutPage() {
   const getText = useLocalizedText();
-  // /about/team and /about/methodology show this same page, so they share its address
+  // /about/methodology shows this same page, so they share its address
   useDocumentHead({
     title: 'About the project',
-    description: 'About the Artsakh Epigraphy Atlas: the project, its method, partners and licence.',
+    description: 'About the Artsakh Epigraphy Atlas: the project, its method, team, partners and licence.',
     canonicalPath: '/about',
   });
 
@@ -142,6 +145,30 @@ export function AboutPage() {
                 ))}
               </div>
             ))}
+          </section>
+
+          {/* Team: who is behind the project; the biographies have their own page */}
+          <section className="about-section" id="team">
+            <h2 style={{
+              fontFamily: 'var(--font-heading)',
+              fontSize: 'var(--text-2xl)',
+              fontWeight: 'var(--font-bold)',
+              marginBottom: 'var(--space-4)',
+              color: 'var(--color-text)',
+            }}>
+              Research Team
+            </h2>
+            <ul className="team-roster">
+              {teamData.members.map((m) => (
+                <li key={m.id}>
+                  <Link to={`/about/team#${m.id}`}>
+                    <img src={m.photo} alt="" width={56} height={56} loading="lazy" />
+                    <span>{m.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link to="/about/team" className="team-roster-more">Read the team's biographies</Link>
           </section>
 
           {/* Partners */}

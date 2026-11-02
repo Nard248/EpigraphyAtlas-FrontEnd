@@ -23,7 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isoDay } from './prerender/html.mjs';
 import {
-  aboutDataPage, dataModelPage, homePage, inscriptionPage, llmsTxt, listPage, notFoundPage, redirectPage, robots, simplePage, sitemap,
+  aboutDataPage, dataModelPage, homePage, inscriptionPage, llmsTxt, listPage, notFoundPage, redirectPage, robots, simplePage, sitemap, teamPage,
 } from './prerender/pages.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -162,15 +162,16 @@ async function main() {
   }));
   const about = {
     site: SITE, title: 'About the project', canonicalPath: '/about',
-    description: 'About the Artsakh Epigraphy Atlas: the project, its method, partners and licence.',
+    description: 'About the Artsakh Epigraphy Atlas: the project, its method, team, partners and licence.',
     text: [
       'The Artsakh Epigraphy Atlas documents, preserves and makes accessible the Armenian inscriptions of Artsakh (Nagorno-Karabakh): the monasteries, churches, khachkars and tombstones of the region and the texts carved on them.',
       'Every record has a permanent identifier and address, a suggested citation and a TEI/EpiDoc file. The texts and data are licensed under CC BY-NC-SA 4.0; images remain the rights of the photographers and publications credited with them.',
     ],
   };
-  for (const p of ['/about', '/about/team', '/about/methodology']) {
+  for (const p of ['/about', '/about/methodology']) {
     await write(`${p.slice(1)}.html`, simplePage(shell, { ...about, path: p }));
   }
+  await write('about/team.html', teamPage(shell, { site: SITE }));
   await write('about/data.html', aboutDataPage(shell, stats, { site: SITE }));
   await write('about/data-model.html', dataModelPage(shell, vocab, { site: SITE, api: API }));
   await write('llms.txt', llmsTxt({ site: SITE, api: API, total: rows.length }));
@@ -180,6 +181,7 @@ async function main() {
     { loc: `${SITE}/inscriptions`, lastmod: isoDay(lastModified) },
     { loc: `${SITE}/map` },
     { loc: `${SITE}/about` },
+    { loc: `${SITE}/about/team` },
     { loc: `${SITE}/about/data`, lastmod: isoDay(lastModified) },
     { loc: `${SITE}/about/data-model`, lastmod: isoDay(lastModified) },
     ...records.map(({ detail }) => ({ loc: `${SITE}/inscriptions/${detail.xml_id}`, lastmod: isoDay(detail.updated_at) })),

@@ -75,7 +75,7 @@ export function AboutDataPage() {
             </p>
             <ul>
               <li>
-                <strong>ArmEpiDoc</strong> — records prepared by the project from the printed editions
+                <strong>ArmEpiC</strong> — records prepared by the project from the printed editions
                 (chiefly the <em>Divan hay vimagrutyan</em> volumes) and from contributors' own documentation
                 of the monuments. In September 2026 every one of these records was read against its source
                 page by page: one reader reported each difference, a second reader tried to refute it, and

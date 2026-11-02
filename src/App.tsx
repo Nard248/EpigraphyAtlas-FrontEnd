@@ -13,6 +13,7 @@ import {
   AboutPage,
   NotFoundPage,
   SearchPage,
+  TeamPage,
 } from './pages';
 import {
   IndicesPage, PlacesIndexPage, TypesIndexPage, ChronologyIndexPage, NamesIndexPage,
@@ -54,7 +55,7 @@ function App() {
           {/* singular form some citations use; the hosting also answers it with a 301 */}
           <Route path="/inscription/:id" element={<SingularInscriptionRedirect />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/about/team" element={<AboutPage />} />
+          <Route path="/about/team" element={<TeamPage />} />
           <Route path="/about/methodology" element={<AboutPage />} />
           <Route path="/about/data" element={<AboutDataPage />} />
           <Route path="/about/data-model" element={<AboutDataModelPage />} />

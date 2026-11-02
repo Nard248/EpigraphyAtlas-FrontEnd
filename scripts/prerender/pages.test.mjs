@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { citedPage, clip, esc, longDate, scriptJson } from './html.mjs';
 import {
   aboutDataPage, bibliographyText, dataModelPage, homePage, inscriptionPage, listPage, notFoundPage, redirectPage, renderPage,
-  llmsTxt, robots, sitemap, titleOf,
+  llmsTxt, robots, sitemap, teamPage, titleOf,
 } from './pages.mjs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const SITE = 'https://armenianepigraphy.com';
 const SHELL = `<!doctype html>
@@ -45,7 +46,7 @@ const RECORD = {
   translation_en: 'In the year 720',
   bibliography_citations: [{ bibliography_detail: { author: 'Orbeli', title: 'Inscriptions', date_published: '2016' }, cited_page: ', p. 19' }],
   images: [{ image: 'https://x/a b.jpg', medium_url: 'https://x/m.jpg', photographer: 'A. H.', is_drawing: false }],
-  source_detail: { name: 'ArmEpiDoc' },
+  source_detail: { name: 'ArmEpiC' },
   edition_basis: 'print',
   created_at: '2026-06-10T11:14:17Z',
   updated_at: '2026-09-19T06:45:17Z',
@@ -116,7 +117,7 @@ describe('record page', () => {
 });
 
 describe('site pages', () => {
-  const rows = [{ xml_id: 'ART0001', title_en: 'A.', source_name: 'ArmEpiDoc', date_gregorian: '1271', display_date: 'Date unknown' },
+  const rows = [{ xml_id: 'ART0001', title_en: 'A.', source_name: 'ArmEpiC', date_gregorian: '1271', display_date: 'Date unknown' },
     { xml_id: 'DHV5_0042', title_en: 'B', source_name: 'Community Narek C.', date_gregorian: '1230', place_name: 'Kolatak' }];
 
   it('home publishes the Dataset with its download', () => {
@@ -153,14 +154,14 @@ describe('provenance and the data page', () => {
     const body = root.slice(root.indexOf('<div id="root">'));
     expect(body).toContain('Follows a printed edition');
     expect(body).toContain('How this record was made');
-    expect(body).toContain('Recorded by</dt><dd>ArmEpiDoc');
+    expect(body).toContain('Recorded by</dt><dd>ArmEpiC');
     expect(body).toContain('last revised 19 September 2026');
   });
 
   it('the data page reports coverage and gaps', () => {
     const stats = {
       total_inscriptions: 657, total_monuments: 60, total_places: 40,
-      by_source: { ArmEpiDoc: 77, 'Community Narek C.': 580 },
+      by_source: { ArmEpiC: 77, 'Community Narek C.': 580 },
       by_edition_basis: { print: 50, document: 22, none: 585 },
       coverage: { with_edition: 72, without_edition: 585, with_translation_en: 57, with_translation_hy: 64,
         with_photograph: 77, with_drawing: 200, with_page_scan: 580, with_bibliography: 651, with_coordinates: 655 },
@@ -182,15 +183,30 @@ describe('data model, licence footer and llms.txt', () => {
       object_types: [{ xml_id: 'OBJ_KHACHKAR', name_en: 'khachkar', name_hy: 'խաչքար', description_en: '', description_hy: '', records: 5 }],
       inscription_types: [], materials: [], techniques: [], scripts: [],
       conditions: [{ xml_id: 'COND_FAIR', name_en: 'fair', name_hy: 'բավարար', description_en: 'Readable, if worn.', description_hy: '', records: 3 }],
-      sources: [{ xml_id: 'SRC_ARMEPIDOC', name: 'ArmEpiDoc', description: '', url: '', records: 77 }],
+      sources: [{ xml_id: 'SRC_ARMEPIDOC', name: 'ArmEpiC', description: '', url: '', records: 77 }],
     },
   };
+
+  it('the team page carries every person, under its own address', () => {
+    const { members } = JSON.parse(readFileSync(new URL('../../src/content/team.json', import.meta.url), 'utf8'));
+    const html = teamPage(SHELL, { site: SITE });
+    expect(html).toContain('<link rel="canonical" href="https://armenianepigraphy.com/about/team" />');
+    expect(html).toContain('<a href="https://www.3darmenia.org/">www.3DArmenia.org</a>');
+    expect(members).toHaveLength(9);
+    expect(new Set(members.map((m) => m.id)).size).toBe(9);
+    for (const m of members) {
+      expect(html).toContain(`id="${m.id}"`);
+      expect(html).toContain(`alt="Portrait of ${m.name}"`);
+      expect(m.bio.startsWith(m.name)).toBe(true);
+      expect(existsSync(new URL(`../../public${m.photo}`, import.meta.url))).toBe(true);
+    }
+  });
 
   it('the data model page is built from the shared content and the live vocabularies', () => {
     const html = dataModelPage(SHELL, vocab, { site: SITE, api: 'https://api.test/api' });
     for (const text of ['<link rel="canonical" href="https://armenianepigraphy.com/about/data-model" />',
       'A record, field by field', 'date_gregorian_int', 'never mistakes',           // shared content
-      'OBJ_KHACHKAR', 'Not yet defined', 'Readable, if worn.', 'ArmEpiDoc',        // live vocabularies, gaps stated
+      'OBJ_KHACHKAR', 'Not yet defined', 'Readable, if worn.', 'ArmEpiC',        // live vocabularies, gaps stated
       'https://armenianepigraphy.com/oai', 'https://api.test/api/vocabularies/',   // addresses filled in
       'urn:armepic:artsakh:ins:&lt;id&gt;']) {
       expect(html).toContain(text);

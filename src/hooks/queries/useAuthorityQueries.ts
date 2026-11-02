@@ -103,7 +103,7 @@ export function useAuthorityDataQuery() {
         staleTime: Infinity,
       },
       {
-        // Provenance (ArmEpiDoc / Community …) — only sources that have inscriptions.
+        // Provenance (ArmEpiC / Community …) — only sources that have inscriptions.
         queryKey: [...queryKeys.authority.sources(), 'in-use'],
         queryFn: () => api.getSources({ inUse: true }),
         staleTime: Infinity,

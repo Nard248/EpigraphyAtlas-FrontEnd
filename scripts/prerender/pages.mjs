@@ -8,6 +8,7 @@ import { citedPage, clip, esc, isoDay, longDate, num, scriptJson, textOf } from 
 // the data model's prose lives in one file the app reads too, so the two cannot drift
 const MODEL = JSON.parse(readFileSync(new URL('../../src/content/dataModel.json', import.meta.url), 'utf8'));
 const { contributors: CONTRIBUTORS } = JSON.parse(readFileSync(new URL('../../src/content/contributors.json', import.meta.url), 'utf8'));
+const { members: TEAM } = JSON.parse(readFileSync(new URL('../../src/content/team.json', import.meta.url), 'utf8'));
 
 export const SITE_NAME = 'Artsakh Epigraphy Atlas';
 export const DEFAULT_LICENCE = {
@@ -32,6 +33,7 @@ const STYLE = `<style>
 .pr-figs{display:flex;flex-wrap:wrap;gap:12px}.pr-figs figure{margin:0;width:220px}.pr-figs img{width:100%;height:auto;display:block}
 .pr-figs figcaption{font-size:.85em}.pr-list{padding-left:1.2em}.pr-list li{margin:0 0 6px}
 .pr-foot{border-top:1px solid var(--color-border,#e5e7eb);padding-top:16px;font-size:.9em;color:var(--color-text-muted,#6b7280)}
+.pr-team{display:flow-root;margin:0 0 28px}.pr-team img{float:left;width:144px;height:auto;margin:0 16px 8px 0;background:#fff}
 .pr-table{border-collapse:collapse;margin:12px 0;width:100%;max-width:38rem}
 .pr-table td{border-bottom:1px solid var(--color-border,#e5e7eb);padding:6px 8px}
 .pr-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
@@ -44,7 +46,7 @@ const STYLE = `<style>
 function siteFoot() {
   return '<footer class="pr pr-foot"><p>Texts and data: '
     + `<a rel="license" href="${DEFAULT_LICENCE.url}">${DEFAULT_LICENCE.name}</a>. ${esc(DEFAULT_LICENCE.images)}</p>`
-    + '<p><a href="/about/data">About the data</a> · <a href="/about/data-model">Data model</a></p>'
+    + '<p><a href="/about/data">About the data</a> · <a href="/about/data-model">Data model</a> · <a href="/about/team">Research team</a></p>'
     + CONTRIBUTORS.map((c) => `<p>Contributions: ${esc(c.short)} by <a href="${esc(c.href)}">${esc(c.name)}</a>`
       + ` — ${esc(c.people.join(', '))}.</p>`).join('')
     + '</footer>';
@@ -453,7 +455,7 @@ export function aboutDataPage(shell, stats, { site }) {
     + `<p>${esc(description)}</p>`
     + '<section><h2>Where the records come from</h2>'
     + `${table(Object.entries(stats.by_source || {}).map(([name, n]) => row(name, `${n} records`)))}`
-    + '<p>The ArmEpiDoc records were read against their printed sources page by page in September 2026: one reader '
+    + '<p>The ArmEpiC records were read against their printed sources page by page in September 2026: one reader '
     + 'reported every difference, a second reader tried to refute it, and only confirmed differences were changed. '
     + 'The community records were transcribed from Divan hay vimagrutyan vol. 5 and carry its page scans.</p></section>'
     + '<section><h2>What each reading rests on</h2>'
@@ -557,6 +559,7 @@ Every record has a permanent identifier (ART0042, DHV5_0042) and a permanent add
 ## Data and documentation
 - [About the data](${site}/about/data): coverage, provenance and known gaps
 - [Data model](${site}/about/data-model): fields, identifiers, controlled vocabularies, editorial signs
+- [Research team](${site}/about/team): who is behind the project
 - [Whole corpus, TEI/EpiDoc zip](${api}/inscriptions/tei-corpus/)
 - [OAI-PMH endpoint](${site}/oai?verb=Identify): oai_dc and tei, one set per source
 - [JSON API](${api}/inscriptions/): read-only without an account
@@ -565,6 +568,24 @@ Every record has a permanent identifier (ART0042, DHV5_0042) and a permanent add
 ## Citing
 Each record page gives a suggested citation. Cite the record's identifier and revision date, not a database id.
 `;
+}
+
+/** The research team, from the content the app reads too: every biography in the page's own HTML. */
+export function teamPage(shell, { site }) {
+  const title = 'Research team';
+  const description = 'The people behind the Artsakh Epigraphy Atlas: its epigraphers, digital humanists, data managers, engineers and students.';
+  const bio = ({ bio: text, link }) => (link
+    ? esc(text).replace(esc(link.text), `<a href="${esc(link.href)}">${esc(link.text)}</a>`)
+    : esc(text));
+  const members = TEAM.map((m) => `<article class="pr-team" id="${esc(m.id)}">`
+    + `<img src="${esc(m.photo)}" alt="Portrait of ${esc(m.name)}" width="400" height="500" loading="lazy" />`
+    + `<h2>${esc(m.credential ? `${m.name}, ${m.credential}` : m.name)}</h2><p>${bio(m)}</p></article>`).join('');
+  return renderPage(shell, {
+    title: `${title} · ${SITE_NAME}`,
+    description,
+    head: commonHead({ url: `${site}/about/team`, title: `${title} · ${SITE_NAME}`, description }),
+    body: `${siteBar()}<main class="pr"><h1>Research Team</h1><p>${esc(description)}</p>${members}</main>`,
+  });
 }
 
 export function simplePage(shell, { site, path, title, description, heading, text, canonicalPath }) {

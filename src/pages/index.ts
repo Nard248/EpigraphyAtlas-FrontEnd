@@ -7,3 +7,4 @@ export { NotFoundPage } from './NotFoundPage';
 export { SearchPage } from './SearchPage';
 export { AboutDataPage } from './AboutDataPage';
 export { AboutDataModelPage } from './AboutDataModelPage';
+export { TeamPage } from './TeamPage';

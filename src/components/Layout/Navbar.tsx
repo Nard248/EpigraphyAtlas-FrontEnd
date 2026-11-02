@@ -92,7 +92,7 @@ export function Navbar() {
           <NavLink
             to="/about"
             end
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            className={({ isActive }) => `nav-link ${isActive || location.pathname === '/about/team' ? 'active' : ''}`}
           >
             {getText({ en: 'About', hy: 'About' })}
           </NavLink>
