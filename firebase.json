@@ -3,8 +3,12 @@
     "public": "dist",
     "ignore": [
       "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "**/.DS_Store",
+      "**/.git/**",
+      "**/.firebase/**",
+      "**/.vite/**",
+      "**/.gitkeep"
     ],
     "cleanUrls": true,
     "trailingSlash": false,
@@ -101,6 +105,19 @@
           {
             "key": "Content-Type",
             "value": "text/plain; charset=utf-8"
+          },
+          {
+            "key": "Access-Control-Allow-Origin",
+            "value": "*"
+          }
+        ]
+      },
+      {
+        "source": "/.well-known/**",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json; charset=utf-8"
           },
           {
             "key": "Access-Control-Allow-Origin",

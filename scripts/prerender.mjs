@@ -23,6 +23,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isoDay } from './prerender/html.mjs';
 import { inscriptionMarkdown, llmsFullTxt } from './prerender/markdown.mjs';
+import { mcpServerCard } from './prerender/discovery.mjs';
 import {
   aboutDataPage, dataModelPage, homePage, inscriptionPage, llmsTxt, listPage, notFoundPage, redirectPage, robots, simplePage, sitemap, teamPage,
 } from './prerender/pages.mjs';
@@ -138,7 +139,7 @@ async function main() {
   let redirects = 0;
   for (const { detail, tei } of records) {
     const target = `/inscriptions/${detail.xml_id}`;
-    await write(`inscriptions/${detail.xml_id}.html`, inscriptionPage(shell, detail, { site: SITE, builtAt }));
+    await write(`inscriptions/${detail.xml_id}.html`, inscriptionPage(shell, detail, { site: SITE, builtAt, api: API }));
     await write(`inscriptions/${detail.xml_id}.xml`, tei);
     await write(`inscriptions/${detail.xml_id}.md`, inscriptionMarkdown(detail, { site: SITE }));
     // addresses that pointed here before: the database id (pre-identifier links) and former identifiers
@@ -178,6 +179,9 @@ async function main() {
   await write('about/data-model.html', dataModelPage(shell, vocab, { site: SITE, api: API }));
   await write('llms.txt', llmsTxt({ site: SITE, api: API, total: rows.length }));
   await write('llms-full.txt', llmsFullTxt(records.map((r) => r.detail), { site: SITE }));
+  const card = `${JSON.stringify(mcpServerCard({ site: SITE, api: API }), null, 2)}\n`;
+  await write('.well-known/mcp/server-card.json', card);
+  await write('.well-known/mcp.json', card);
 
   const sitemapEntries = [
     { loc: `${SITE}/`, lastmod: isoDay(lastModified) },

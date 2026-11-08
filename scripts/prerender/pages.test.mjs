@@ -103,10 +103,10 @@ describe('record page', () => {
   it('carries valid JSON-LD and the record for the app', () => {
     const ld = jsonLd(html);
     expect(ld['@type']).toBe('CreativeWork');
-    expect(ld.identifier).toBe('ART0001');
+    expect(ld.identifier).toEqual({ '@type': 'PropertyValue', propertyID: 'Artsakh Epigraphy Atlas', value: 'ART0001' });
     expect(ld.temporalCoverage).toBe('1271');
     expect(ld.spatialCoverage.geo.latitude).toBe(40.2233);
-    expect(ld.encoding.contentUrl).toBe(`${SITE}/inscriptions/ART0001.xml`);
+    expect(ld.encoding[0].contentUrl).toBe(`${SITE}/inscriptions/ART0001.xml`);
     const data = JSON.parse(html.match(/<script type="application\/json" id="prerender-data">([\s\S]*?)<\/script>/)[1]);
     expect(data.inscription.title_en).toBe(RECORD.title_en);
   });

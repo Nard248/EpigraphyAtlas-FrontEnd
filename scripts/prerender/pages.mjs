@@ -167,12 +167,17 @@ export function inscriptionJsonLd(ins, { site }) {
           : {}),
       }
     : undefined;
+  // what the record rests on: the dataset it came from and the first publication citing it
+  const basedOn = [
+    ...(ins.source_detail?.name ? [{ '@type': 'Dataset', name: ins.source_detail.name }] : []),
+    ...(ins.bibliography_citations?.length ? [{ '@type': 'CreativeWork', name: bibliographyText(ins.bibliography_citations[0]) }] : []),
+  ];
   return {
     '@context': 'https://schema.org',
     '@type': 'CreativeWork',
     '@id': url,
     url,
-    identifier: ins.xml_id,
+    identifier: { '@type': 'PropertyValue', propertyID: SITE_NAME, value: ins.xml_id },
     name: titleOf(ins) || ins.xml_id,
     ...(ins.title_hy && ins.title_en ? { alternateName: titleOf(ins, 'hy') } : {}),
     description: inscriptionDescription(ins),
@@ -186,13 +191,18 @@ export function inscriptionJsonLd(ins, { site }) {
     ...(place ? { spatialCoverage: place } : {}),
     ...(ins.monument_detail ? { about: { '@type': 'LandmarksOrHistoricalBuildings', name: label(ins.monument_detail) } } : {}),
     ...(photo ? { image: photo.medium_url || photo.image_url_full || photo.image } : {}),
-    encoding: {
-      '@type': 'MediaObject',
-      encodingFormat: 'application/tei+xml',
-      contentUrl: ins.tei_url || `${url}.xml`,
-      name: `${ins.xml_id} (TEI/EpiDoc)`,
-    },
+    encoding: [
+      {
+        '@type': 'MediaObject',
+        encodingFormat: 'application/tei+xml',
+        contentUrl: ins.tei_url || `${url}.xml`,
+        name: `${ins.xml_id} (TEI/EpiDoc)`,
+      },
+      { '@type': 'MediaObject', encodingFormat: 'text/markdown', contentUrl: `${url}.md`, name: `${ins.xml_id} (plain text)` },
+    ],
     ...(ins.bibliography_citations?.length ? { citation: ins.bibliography_citations.map(bibliographyText) } : {}),
+    ...(basedOn.length ? { isBasedOn: basedOn } : {}),
+    ...(ins.citation ? { creditText: ins.citation } : {}),
   };
 }
 
@@ -221,7 +231,17 @@ function metaTags(ins, { site }) {
   return tags.filter(([, v]) => v).map(([k, v]) => `<meta name="${k}" content="${esc(v)}" />`).join('\n    ');
 }
 
-export function inscriptionHead(ins, { site }) {
+const CITATION_FILES = [['bibtex', 'application/x-bibtex', 'BibTeX'], ['ris', 'application/x-research-info-systems', 'RIS'],
+  ['csl', 'application/vnd.citationstyles.csl+json', 'CSL-JSON']];
+
+/** Citation files for reference managers, served by the API (one citation module for every format). */
+function citationLinks(ins, api) {
+  if (!api) return '';
+  return CITATION_FILES.map(([style, type, name]) => `<link rel="alternate" type="${type}" title="${name}" `
+    + `href="${esc(`${api}/inscriptions/${encodeURIComponent(ins.xml_id)}/cite/?style=${style}`)}" />`).join('\n    ');
+}
+
+export function inscriptionHead(ins, { site, api }) {
   const url = ins.permalink || `${site}/inscriptions/${ins.xml_id}`;
   const photo = (ins.images || []).find((i) => !i.is_drawing) || (ins.images || [])[0];
   const licence = ins.licence || DEFAULT_LICENCE;
@@ -236,9 +256,10 @@ export function inscriptionHead(ins, { site }) {
     `<link rel="alternate" type="application/tei+xml" title="TEI/EpiDoc" href="${esc(ins.tei_url || `${url}.xml`)}" />`,
     `<link rel="alternate" type="text/markdown" title="Plain text" href="${esc(`${url}.md`)}" />`,
     `<link rel="license" href="${esc(licence.url)}" />`,
+    citationLinks(ins, api),
     metaTags(ins, { site }),
     `<script type="application/ld+json">${scriptJson(inscriptionJsonLd(ins, { site }))}</script>`,
-  ].join('\n    ');
+  ].filter(Boolean).join('\n    ');
 }
 
 function section(heading, inner, attrs = '') {
@@ -335,11 +356,11 @@ export function prerenderData(ins, builtAt) {
   return `<script type="application/json" id="prerender-data">${scriptJson({ builtAt, inscription: ins })}</script>`;
 }
 
-export function inscriptionPage(shell, ins, { site, builtAt }) {
+export function inscriptionPage(shell, ins, { site, builtAt, api }) {
   return renderPage(shell, {
     title: `${ins.xml_id}: ${titleOf(ins) || 'Inscription'} · ${SITE_NAME}`,
     description: inscriptionDescription(ins),
-    head: inscriptionHead(ins, { site }),
+    head: inscriptionHead(ins, { site, api }),
     body: inscriptionBody(ins, { site }) + prerenderData(ins, builtAt),
   });
 }
