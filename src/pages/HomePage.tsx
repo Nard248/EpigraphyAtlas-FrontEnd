@@ -3,10 +3,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useLocalizedText } from '../context/LanguageContext';
 import { useDocumentHead } from '../hooks/useDocumentHead';
 import { Container } from '../components/Layout';
-import { useInscriptionsQuery } from '../hooks/queries';
+import { useInscriptionsQuery, useAuthorityDataQuery } from '../hooks/queries';
 import { MapView } from '../components/Map';
 import { SearchBox } from '../components/Search';
-import type { MapInscriptionPoint } from '../components/Map';
+import type { MapInscriptionPoint, MapLegendItem } from '../components/Map';
+import { buildSourceStyles, colorOf } from '../utils/sourceColors';
 import './HomePage.css';
 import { inscriptionPath } from '../utils/permalink';
 
@@ -20,8 +21,11 @@ export function HomePage() {
   const { data: inscriptionsData } = useInscriptionsQuery({ page_size: 4 });
   const inscriptions = inscriptionsData?.results ?? [];
 
-  // All inscriptions (with coordinates) for the map preview.
-  const { data: mapData, isLoading: mapLoading, error: mapError } = useInscriptionsQuery({ page_size: 500 });
+  // All inscriptions (with coordinates) for the map preview — the same request and the same
+  // source colours as the full map, so the preview looks exactly like what "Explore the Map" opens.
+  const { data: mapData, isLoading: mapLoading, error: mapError } = useInscriptionsQuery({ page_size: 1000 });
+  const { data: authorityData } = useAuthorityDataQuery();
+  const sourceStyles = useMemo(() => buildSourceStyles(authorityData.sources), [authorityData.sources]);
   const mapPoints = useMemo<MapInscriptionPoint[]>(() => {
     const out: MapInscriptionPoint[] = [];
     for (const ins of mapData?.results ?? []) {
@@ -32,10 +36,18 @@ export function HomePage() {
         lat: ins.latitude,
         lng: ins.longitude,
         title: getText({ en: ins.title_en, hy: ins.title_hy }) || ins.xml_id,
+        color: colorOf(sourceStyles, ins.source_xml_id, ins.source_color),
       });
     }
     return out;
-  }, [mapData, getText]);
+  }, [mapData, getText, sourceStyles]);
+  const mapLegend = useMemo<MapLegendItem[]>(() => {
+    const counts = new Map<string, number>();
+    for (const ins of mapData?.results ?? []) {
+      if (ins.source_xml_id) counts.set(ins.source_xml_id, (counts.get(ins.source_xml_id) ?? 0) + 1);
+    }
+    return sourceStyles.map((s) => ({ id: s.xmlId, name: s.name, color: s.color, count: counts.get(s.xmlId) ?? 0 }));
+  }, [mapData, sourceStyles]);
 
   return (
     <div className="home-page">
@@ -179,6 +191,8 @@ export function HomePage() {
             <MapView
               points={mapPoints}
               onSelect={() => navigate('/map')}
+              legend={mapLegend}
+              onToggleSource={(id) => navigate(id ? `/map?source=${encodeURIComponent(id)}` : '/map')}
               loading={mapLoading}
               error={mapError?.message ?? null}
               zoom={8}
