@@ -105,7 +105,7 @@ export function bibliographyText(c) {
     .join('').trim();
 }
 
-const BASIS = {
+export const BASIS = {
   image: ['Checked against an image', 'An editor has read this text against a photograph of the stone published here.'],
   print: ['Follows a printed edition', 'The text is taken from the publication cited below and checked against its printed page, not against the stone.'],
   document: ["Follows a contributor's record", 'The text comes from the documentation the contributor made of the monument, not from a published edition.'],
@@ -234,6 +234,7 @@ export function inscriptionHead(ins, { site }) {
       image: photo ? photo.medium_url || photo.image_url_full : undefined,
     }),
     `<link rel="alternate" type="application/tei+xml" title="TEI/EpiDoc" href="${esc(ins.tei_url || `${url}.xml`)}" />`,
+    `<link rel="alternate" type="text/markdown" title="Plain text" href="${esc(`${url}.md`)}" />`,
     `<link rel="license" href="${esc(licence.url)}" />`,
     metaTags(ins, { site }),
     `<script type="application/ld+json">${scriptJson(inscriptionJsonLd(ins, { site }))}</script>`,
@@ -548,6 +549,8 @@ Every record has a permanent identifier (ART0042, DHV5_0042) and a permanent add
 - [All inscriptions](${site}/inscriptions): the list, each record linked
 - Record page: ${site}/inscriptions/<identifier> (text, place, bibliography, suggested citation)
 - Record as TEI/EpiDoc XML: ${site}/inscriptions/<identifier>.xml
+- Record as plain text (Markdown): ${site}/inscriptions/<identifier>.md
+- [Whole corpus as plain text](${site}/llms-full.txt): every record, one after another
 - [Sitemap](${site}/sitemap.xml)
 
 ## Search and indices
