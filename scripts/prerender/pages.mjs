@@ -562,7 +562,7 @@ export function dataModelPage(shell, vocab, { site, api }) {
 export function llmsTxt({ site, api, total }) {
   return `# ${SITE_NAME}
 
-> A digital corpus of the Armenian inscriptions of Artsakh (Nagorno-Karabakh): ${total} records with editions in TEI/EpiDoc, translations, photographs and drawings, bibliography and a map. Texts and data are licensed ${DEFAULT_LICENCE.name}; images are not covered by that licence.
+> A digital corpus of the Armenian inscriptions of Artsakh (Nagorno-Karabakh): ${total} records, each with a permanent address, a TEI/EpiDoc file and a plain-text version. Some carry a full edition, transcription and translation; most are catalogue entries from the printed corpus of 1982 (place, object, date, page scan) without a reading yet. With photographs, drawings, bibliography and a map. Texts and data are licensed ${DEFAULT_LICENCE.name}; images are not covered by that licence.
 
 Every record has a permanent identifier (ART0042, DHV5_0042) and a permanent address that is never renumbered or reused.
 
