@@ -92,6 +92,13 @@ export function InscriptionsPage() {
 
   const isDirty = JSON.stringify(draft) !== JSON.stringify(filters);
 
+  // The page buttons sit under the list. Changing page swaps the list for a short loading
+  // state, so without this the browser stays at the bottom of the new page.
+  const goToPage = (page: number) => {
+    setPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="inscriptions-page">
       <PageHeader
@@ -702,7 +709,7 @@ export function InscriptionsPage() {
               }}>
                 <button
                   className="inscriptions-page-btn"
-                  onClick={() => setPage(currentPage - 1)}
+                  onClick={() => goToPage(currentPage - 1)}
                   disabled={currentPage === 1}
                   style={{
                     padding: 'var(--space-2) var(--space-3)',
@@ -723,7 +730,7 @@ export function InscriptionsPage() {
                 </span>
                 <button
                   className="inscriptions-page-btn"
-                  onClick={() => setPage(currentPage + 1)}
+                  onClick={() => goToPage(currentPage + 1)}
                   disabled={currentPage === totalPages}
                   style={{
                     padding: 'var(--space-2) var(--space-3)',
