@@ -1,6 +1,6 @@
 Artsakh Epigraphy Atlas — https://armenianepigraphy.com
 
-Software: all rights reserved (see LICENSE).
+Software: MIT licence (see LICENSE).
 
 Data: the texts, editions, translations, metadata and TEI/EpiDoc files
 published by the Atlas are licensed under the Creative Commons
@@ -10,6 +10,8 @@ Attribution-NonCommercial-ShareAlike 4.0 International licence
 Images: photographs, drawings and page scans remain the property of the
 photographers and publications credited with them; they are not covered
 by CC BY-NC-SA 4.0 or by the software licence.
+The same holds for the team photographs, partner logos and other images in
+public/images: they are not covered by the software licence.
 
 The software licence does not cover the data, and the data licence does
 not cover the software.
